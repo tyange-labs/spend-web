@@ -1,0 +1,46 @@
+import type { Plan, PlanItem } from "@/api/types";
+
+/** 서버(`spend_api.rs::validate_plan`)와 같은 규칙. 화면에서 먼저 알려 주려고 같은 검사를 한 번 더 한다. */
+export const MAX_MONEY = 1_000_000_000;
+export const MAX_ITEMS = 100;
+
+export const KINDS: { value: PlanItem["kind"]; label: string }[] = [
+  { value: "expense", label: "지출" },
+  { value: "income", label: "입금" },
+  { value: "info", label: "알림" },
+];
+
+export const emptyPlan = (): Plan => ({ cycle_start_day: 10, allowance_target: 400_000, kept: 0, holding: 0, items: [], next_kept_note: "" });
+
+export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense" });
+
+const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+
+/** 틀린 곳이 있으면 사람이 읽을 첫 메시지, 없으면 null */
+export function validatePlan(plan: Plan): string | null {
+  if (!Number.isInteger(plan.cycle_start_day) || plan.cycle_start_day < 1 || plan.cycle_start_day > 28) return "월급일은 1~28 사이의 숫자여야 해요.";
+  for (const [name, v] of [["용돈 목표", plan.allowance_target], ["남기는 금액", plan.kept], ["보유금", plan.holding]] as const) {
+    if (!Number.isInteger(v) || v < 0 || v > MAX_MONEY) return `${name}은 0 이상 ${MAX_MONEY.toLocaleString("ko-KR")} 이하의 정수여야 해요.`;
+  }
+  if (plan.items.length > MAX_ITEMS) return `일정은 ${MAX_ITEMS}개까지 넣을 수 있어요.`;
+  for (const [i, item] of plan.items.entries()) {
+    const n = i + 1;
+    if (!isDate(item.date)) return `${n}번째 일정의 날짜가 올바르지 않아요.`;
+    const title = item.title.trim();
+    if (title === "" || [...title].length > 60) return `${n}번째 일정의 이름은 1~60자여야 해요.`;
+    if (!Number.isInteger(item.amount) || Math.abs(item.amount) > MAX_MONEY) return `${n}번째 일정의 금액이 올바르지 않아요.`;
+  }
+  if ([...(plan.next_kept_note ?? "")].length > 200) return "메모는 200자 이하여야 해요.";
+  return null;
+}
+
+/** 저장 전 정리: 제목 공백 제거, 지출은 음수·입금은 양수로 맞추고, 빈 메모는 뺀다. */
+export function normalizePlan(plan: Plan): Plan {
+  return {
+    ...plan,
+    items: plan.items
+      .map((i) => ({ ...i, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    next_kept_note: plan.next_kept_note?.trim() ? plan.next_kept_note.trim() : undefined,
+  };
+}

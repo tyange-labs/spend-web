@@ -1,0 +1,44 @@
+/** 서버(tyange-cms-api) 응답 모양. 응답 모양을 바꾸면 서버 `src/spend_api.rs`와 같이 고친다. */
+export interface ApiResponse<T> {
+  status: boolean;
+  data: T | null;
+  message: string | null;
+}
+
+export interface Spend {
+  spend_id: number;
+  /** KST 오프셋이 붙은 ISO. 예: 2026-12-07T15:43:00+09:00 */
+  spent_at: string;
+  merchant: string;
+  amount: number;
+  card: string;
+  category: string;
+}
+
+export interface Limit {
+  category: string;
+  monthly_limit: number;
+}
+
+/** 일정 한 줄. `expense`는 가용 금액에서 빼는 지출, `info`는 알림용. */
+export interface PlanItem {
+  date: string; // YYYY-MM-DD
+  title: string;
+  amount: number; // 입금 +, 지출 -
+  kind: "expense" | "income" | "info";
+}
+
+/** 사용자가 정한 돈 계획(서버 DB에 저장). 금액은 저장소가 아니라 서버에만 둔다. */
+export interface Plan {
+  cycle_start_day: number;
+  allowance_target: number;
+  kept: number;
+  holding: number;
+  items: PlanItem[];
+  next_kept_note?: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  user_role: string;
+}

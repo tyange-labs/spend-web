@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import type { Plan } from "@/api/types";
+import { emptyPlan, normalizePlan, validatePlan } from "@/lib/plan";
+
+const ok = (): Plan => ({
+  cycle_start_day: 10, allowance_target: 400000, kept: 1000000, holding: 100000,
+  items: [{ date: "2026-12-15", title: " 카드 ", amount: 500000, kind: "expense" }],
+});
+
+describe("validatePlan — 서버 규칙과 같다", () => {
+  it("정상 계획은 통과", () => {
+    expect(validatePlan(ok())).toBeNull();
+    expect(validatePlan(emptyPlan())).toBeNull();
+  });
+  it("월급일은 1~28", () => {
+    for (const d of [0, 29, 10.5, -1]) expect(validatePlan({ ...ok(), cycle_start_day: d })).toMatch(/월급일/);
+    for (const d of [1, 28]) expect(validatePlan({ ...ok(), cycle_start_day: d })).toBeNull();
+  });
+  it("금액은 0 이상 정수, 10억 이하", () => {
+    expect(validatePlan({ ...ok(), kept: -1 })).toMatch(/남기는 금액/);
+    expect(validatePlan({ ...ok(), holding: 1_000_000_001 })).toMatch(/보유금/);
+    expect(validatePlan({ ...ok(), allowance_target: 1.5 })).toMatch(/용돈 목표/);
+  });
+  it("일정: 날짜·이름·금액 검사", () => {
+    const bad = (patch: object) => validatePlan({ ...ok(), items: [{ ...ok().items[0]!, ...patch }] });
+    expect(bad({ date: "12/15" })).toMatch(/1번째 일정의 날짜/);
+    expect(bad({ date: "2026-02-31" })).toMatch(/날짜/);
+    expect(bad({ title: "   " })).toMatch(/이름/);
+    expect(bad({ title: "가".repeat(61) })).toMatch(/이름/);
+    expect(bad({ amount: 1.5 })).toMatch(/금액/);
+    expect(bad({ amount: 2_000_000_000 })).toMatch(/금액/);
+  });
+  it("항목 100개 초과·메모 200자 초과", () => {
+    const many = Array.from({ length: 101 }, () => ok().items[0]!);
+    expect(validatePlan({ ...ok(), items: many })).toMatch(/100개/);
+    expect(validatePlan({ ...ok(), next_kept_note: "가".repeat(201) })).toMatch(/200자/);
+  });
+});
+
+describe("normalizePlan", () => {
+  it("제목 공백 제거, 지출은 음수·입금은 양수, 날짜순 정렬", () => {
+    const p = normalizePlan({
+      ...ok(),
+      items: [
+        { date: "2026-12-20", title: " 보험 ", amount: 50000, kind: "expense" },
+        { date: "2026-12-10", title: "월급", amount: -1200000, kind: "income" },
+        { date: "2026-12-31", title: "메모", amount: 0, kind: "info" },
+      ],
+      next_kept_note: "   ",
+    });
+    expect(p.items.map((i) => [i.date, i.title, i.amount])).toEqual([["2026-12-10", "월급", 1200000], ["2026-12-20", "보험", -50000], ["2026-12-31", "메모", 0]]);
+    expect(p.next_kept_note).toBeUndefined();
+  });
+});
