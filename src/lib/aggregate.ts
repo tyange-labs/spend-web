@@ -1,4 +1,4 @@
-import type { Limit, Plan, PlanItem, Spend } from "@/api/types";
+import type { Plan, PlanItem, Spend } from "@/api/types";
 import { daysBetween, eachDay, type Period } from "@/lib/cycle";
 
 /** spent_at(KST ISO)의 날짜 부분 */
@@ -10,20 +10,26 @@ export const inPeriod = (spends: Spend[], p: Period): Spend[] =>
 
 export const total = (spends: Spend[]): number => spends.reduce((sum, s) => sum + s.amount, 0);
 
-export interface CategoryRow {
+export interface CategoryTotal {
   category: string;
+  /** 기간 안의 합계 */
   used: number;
-  /** 월 한도. 정해 두지 않았으면 null */
-  limit: number | null;
+  count: number;
+  /** 전체 지출에서 차지하는 비율(%, 정수 반올림). 전체가 0이면 0 */
+  share: number;
 }
 
-/** 한도가 있는 카테고리를 먼저(한도 등록 순서), 한도 없이 쓴 카테고리를 뒤에. */
-export function byCategory(spends: Spend[], limits: Limit[]): CategoryRow[] {
-  const used = new Map<string, number>();
-  for (const s of spends) used.set(s.category, (used.get(s.category) ?? 0) + s.amount);
-  const rows: CategoryRow[] = limits.map((l) => ({ category: l.category, used: used.get(l.category) ?? 0, limit: l.monthly_limit }));
-  for (const [category, u] of used) if (!limits.some((l) => l.category === category)) rows.push({ category, used: u, limit: null });
-  return rows;
+/** 기간 안의 카테고리별 총 소비금액(많이 쓴 순). 쓰지 않은 카테고리는 넣지 않는다. */
+export function categoryTotals(spends: Spend[]): CategoryTotal[] {
+  const sums = new Map<string, { used: number; count: number }>();
+  for (const s of spends) {
+    const cur = sums.get(s.category) ?? { used: 0, count: 0 };
+    sums.set(s.category, { used: cur.used + s.amount, count: cur.count + 1 });
+  }
+  const all = [...sums.values()].reduce((n, v) => n + v.used, 0);
+  return [...sums.entries()]
+    .map(([category, v]) => ({ category, used: v.used, count: v.count, share: all > 0 ? Math.round((v.used / all) * 100) : 0 }))
+    .sort((a, b) => b.used - a.used || a.category.localeCompare(b.category, "ko"));
 }
 
 export interface DayRow {

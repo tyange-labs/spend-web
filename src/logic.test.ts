@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Limit, Plan, Spend } from "@/api/types";
-import { balanceSeries, byCategory, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
+import type { Plan, Spend } from "@/api/types";
+import { balanceSeries, categoryTotals, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { customPeriod, cycleOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
 import { levelOf, percent, shortTime, signed, won } from "@/lib/format";
 
@@ -58,23 +58,20 @@ describe("aggregate", () => {
     spend(2, "2026-12-10", "편의점", 3000),
     spend(3, "2026-12-10", "커피", 2000),
     spend(4, "2026-12-12", "편의점", 5000),
-    spend(5, "2026-12-12", "쇼핑", 7000), // 한도 없는 카테고리
+    spend(5, "2026-12-12", "쇼핑", 7000),
     spend(6, "2027-01-10", "커피", 1), // 주기 밖(다음 주기 첫날)
   ];
-  const limits: Limit[] = [{ category: "편의점", monthly_limit: 90000 }, { category: "커피", monthly_limit: 35000 }, { category: "배달", monthly_limit: 40000 }];
 
   it("기간 경계: 시작일 포함, 끝 날짜 미포함", () => {
     const got = inPeriod(spends, p);
     expect(got.map((s) => s.spend_id)).toEqual([2, 3, 4, 5]);
     expect(total(got)).toBe(17000);
   });
-  it("카테고리: 한도 있는 것이 먼저, 쓰지 않은 한도도 0으로, 한도 없는 지출은 뒤에", () => {
-    expect(byCategory(inPeriod(spends, p), limits)).toEqual([
-      { category: "편의점", used: 8000, limit: 90000 },
-      { category: "커피", used: 2000, limit: 35000 },
-      { category: "배달", used: 0, limit: 40000 },
-      { category: "쇼핑", used: 7000, limit: null },
-    ]);
+  it("카테고리별 총 소비: 많이 쓴 순, 비율, 건수. 쓰지 않은 카테고리는 없다", () => {
+    const rows = categoryTotals(inPeriod(spends, p));
+    expect(rows.map((r) => [r.category, r.used, r.count])).toEqual([["편의점", 8000, 2], ["쇼핑", 7000, 1], ["커피", 2000, 1]]);
+    expect(rows.map((r) => r.share)).toEqual([47, 41, 12]);
+    expect(categoryTotals([])).toEqual([]);
   });
   it("일별: 오늘까지 0원 날도 채운다", () => {
     const d = daily(inPeriod(spends, p), p, "2026-12-12");

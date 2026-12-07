@@ -3,7 +3,7 @@ import { useDark, useToggle } from "@vueuse/core";
 import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import CategoryLimits from "@/components/dashboard/CategoryLimits.vue";
+import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import RecentTable from "@/components/dashboard/RecentTable.vue";
@@ -25,7 +25,6 @@ const toggleDark = useToggle(isDark);
 onMounted(d.load);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
-const limitNote = "월 한도 기준";
 const lowSub = computed(() => {
   const l = d.low.value;
   if (!l) return "";
@@ -84,7 +83,7 @@ const lowSub = computed(() => {
 
         <section class="grid gap-4 xl:grid-cols-5">
           <div class="xl:col-span-3"><DailyBars :rows="d.days.value" :range-label="d.period.value.label" /></div>
-          <div class="xl:col-span-2"><CategoryLimits :rows="d.categories.value" :note="limitNote" /></div>
+          <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></div>
         </section>
 
         <section class="grid gap-4 xl:grid-cols-5">

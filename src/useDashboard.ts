@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from "vue";
-import { getAudit, getLimits, getPlan, getSpends } from "@/api/spend";
-import type { AuditEntry, Limit, Plan, Spend } from "@/api/types";
-import { balanceSeries, byCategory, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { getAudit, getPlan, getSpends } from "@/api/spend";
+import type { AuditEntry, Plan, Spend } from "@/api/types";
+import { balanceSeries, categoryTotals, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
@@ -11,7 +11,6 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const loading = ref(true);
   const error = ref<string | null>(null);
   const spends = shallowRef<Spend[]>([]);
-  const limits = shallowRef<Limit[]>([]);
   const plan = shallowRef<Plan | null>(null);
   const audit = shallowRef<AuditEntry[]>([]);
 
@@ -25,10 +24,9 @@ export function useDashboard(clock: () => Date = () => new Date()) {
     try {
       // 계획은 주기 길이를 정하므로 먼저 받는다.
       plan.value = await getPlan().catch(() => null);
-      const [s, l] = await Promise.all([getSpends(period.value), getLimits()]);
+      const s = await getSpends(period.value);
       audit.value = await getAudit().catch(() => []);
       spends.value = s;
-      limits.value = l;
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
     } finally {
@@ -38,7 +36,7 @@ export function useDashboard(clock: () => Date = () => new Date()) {
 
   const inRange = computed(() => inPeriod(spends.value, period.value));
   const used = computed(() => total(inRange.value));
-  const categories = computed(() => byCategory(inRange.value, limits.value));
+  const categories = computed(() => categoryTotals(inRange.value));
   const days = computed(() => daily(inRange.value, period.value, today.value));
   const week = computed(() => weekTotal(spends.value, weekStartOf(now())));
   const recent = computed(() => [...inRange.value].sort((a, b) => b.spent_at.localeCompare(a.spent_at)).slice(0, 8));
