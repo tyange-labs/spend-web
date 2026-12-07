@@ -30,9 +30,9 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
           source: dist/
           target: ${{ vars.DEPLOY_PATH || '/home/ubuntu/spend-web' }}
           strip_components: 1
