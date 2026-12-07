@@ -1,6 +1,6 @@
 import { data, USE_MOCK } from "@/api/client";
 import { mockLimits, mockPlan, mockSpends } from "@/api/mock";
-import type { Limit, Plan, Spend } from "@/api/types";
+import type { AuditEntry, Limit, Plan, Spend } from "@/api/types";
 import type { Period } from "@/lib/cycle";
 
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
@@ -21,3 +21,9 @@ export const getPlan = (): Promise<Plan | null> =>
 /** 돈 계획을 통째로 저장한다. 서버가 검증하고, 틀리면 `ApiError`(메시지 포함). */
 export const putPlan = (plan: Plan): Promise<Plan | null> =>
   USE_MOCK ? delay((mockSaved = plan)) : data<{ plan: Plan | null }>("/spend/plan", { method: "PUT", body: plan }).then((d) => d.plan);
+
+/** 최근 변경 기록(최신순). 서버가 아직 이 API를 모르면 호출하는 쪽에서 빈 목록으로 처리한다. */
+export const getAudit = (limit = 20): Promise<AuditEntry[]> =>
+  USE_MOCK
+    ? delay([{ audit_id: 1, at: "2026-12-07T09:12:00+09:00", actor: "키:와이프", action: "계획 저장", summary: "일정 4건, 주기 시작일 10일" }])
+    : data<{ audit: AuditEntry[] }>(`/spend/audit?limit=${limit}`).then((d) => d.audit);

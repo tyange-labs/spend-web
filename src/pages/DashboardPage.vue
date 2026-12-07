@@ -7,6 +7,7 @@ import CategoryLimits from "@/components/dashboard/CategoryLimits.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import RecentTable from "@/components/dashboard/RecentTable.vue";
+import AuditList from "@/components/dashboard/AuditList.vue";
 import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,6 +90,8 @@ const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준"
           <div class="xl:col-span-3"><RecentTable :rows="d.recent.value" /></div>
           <div class="xl:col-span-2"><UpcomingList :items="d.comingUp.value" :note="d.plan.value?.next_kept_note" /></div>
         </section>
+
+        <AuditList :rows="d.audit.value" />
       </template>
     </main>
   </div>

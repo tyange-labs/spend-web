@@ -28,6 +28,15 @@ export interface PlanItem {
   kind: "expense" | "income" | "info";
 }
 
+/** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */
+export interface AuditEntry {
+  audit_id: number;
+  at: string;
+  actor: string;
+  action: string;
+  summary: string;
+}
+
 /** 사용자가 정한 돈 계획(서버 DB에 저장). 금액은 저장소가 아니라 서버에만 둔다. */
 export interface Plan {
   cycle_start_day: number;

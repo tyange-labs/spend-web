@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, watch } from "vue";
-import { getLimits, getPlan, getSpends } from "@/api/spend";
-import type { Limit, Plan, Spend } from "@/api/types";
+import { getAudit, getLimits, getPlan, getSpends } from "@/api/spend";
+import type { AuditEntry, Limit, Plan, Spend } from "@/api/types";
 import { byCategory, ceiling, daily, inPeriod, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { cycleOf, kstDate, monthOf, weekStartOf, daysBetween } from "@/lib/cycle";
 
@@ -16,6 +16,7 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const spends = shallowRef<Spend[]>([]);
   const limits = shallowRef<Limit[]>([]);
   const plan = shallowRef<Plan | null>(null);
+  const audit = shallowRef<AuditEntry[]>([]);
 
   const now = () => clock();
   const period = computed(() => (mode.value === "cycle" ? cycleOf(now(), plan.value?.cycle_start_day ?? 10) : monthOf(now())));
@@ -28,6 +29,7 @@ export function useDashboard(clock: () => Date = () => new Date()) {
       // 계획은 주기 길이를 정하므로 먼저 받는다.
       plan.value = await getPlan().catch(() => null);
       const [s, l] = await Promise.all([getSpends(period.value), getLimits()]);
+      audit.value = await getAudit().catch(() => []);
       spends.value = s;
       limits.value = l;
     } catch (e) {
@@ -51,5 +53,5 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { mode, loading, error, plan, period, load, used, categories, days, week, recent, ceil, left, target, comingUp, nextExpense, dday, today };
+  return { mode, loading, error, plan, audit, period, load, used, categories, days, week, recent, ceil, left, target, comingUp, nextExpense, dday, today };
 }
