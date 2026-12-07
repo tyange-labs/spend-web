@@ -18,7 +18,7 @@ defineProps<{ rows: CategoryTotal[]; rangeLabel: string }>();
         <li v-for="c in rows" :key="c.category">
           <div class="mb-1.5 flex items-baseline justify-between text-sm">
             <span class="font-medium">{{ c.category }}<span class="text-muted-foreground ml-1.5 text-xs font-normal">{{ c.count }}건</span></span>
-            <span class="tabular text-xs"><span class="text-sm font-medium">{{ won(c.used) }}</span><span class="text-muted-foreground ml-1.5">{{ c.share }}%</span></span>
+            <span class="tabular text-xs"><span class="text-sm font-medium">{{ won(c.used) }}</span></span>
           </div>
           <div class="bg-muted h-2 overflow-hidden rounded-full"><div class="bg-foreground h-full rounded-full" :style="{ width: `${c.share}%` }" /></div>
         </li>
