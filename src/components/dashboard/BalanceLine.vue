@@ -6,11 +6,14 @@ import { won } from "@/lib/format";
 
 const props = defineProps<{ series: BalancePoint[]; today: string; low: BalancePoint | null }>();
 
-const W = 560, H = 150, PAD_T = 14, PAD_B = 28;
+const W = 560, H = 150, PAD_T = 30, PAD_B = 28;
 const geo = computed(() => {
   const n = props.series.length;
   const vals = props.series.map((b) => b.balance);
-  const lo = Math.min(0, ...vals), hi = Math.max(1, ...vals);
+  const lo = Math.min(0, ...vals);
+  // 맨 위에 붙지 않게 위쪽 여유를 둔다(값이 모두 같아도 선이 가운데쯤 오도록)
+  const top = Math.max(1, ...vals);
+  const hi = top + (top - lo) * 0.25;
   const x = (i: number) => (n > 1 ? (i / (n - 1)) * W : W / 2);
   const y = (v: number) => PAD_T + (1 - (v - lo) / (hi - lo)) * (H - PAD_T - PAD_B);
   const pts = props.series.map((b, i) => ({ ...b, x: x(i), y: y(b.balance) }));
@@ -45,7 +48,7 @@ const geo = computed(() => {
         </g>
         <g v-if="geo.lowPt">
           <circle :cx="geo.lowPt.x" :cy="geo.lowPt.y" r="5" :class="geo.lowPt.balance < 0 ? 'fill-destructive' : 'fill-warning'" />
-          <text :x="Math.min(Math.max(geo.lowPt.x, 40), 520)" :y="geo.lowPt.y - 10" text-anchor="middle" font-size="11" class="fill-foreground">{{ won(geo.lowPt.balance) }}</text>
+          <text :x="Math.min(Math.max(geo.lowPt.x, 40), 520)" :y="geo.lowPt.y - 12" text-anchor="middle" font-size="11" class="fill-foreground">{{ won(geo.lowPt.balance) }}</text>
         </g>
         <text v-for="t in geo.ticks" :key="t.label + t.x" :x="t.x" :y="H - 8" text-anchor="middle" font-size="11" class="fill-muted-foreground">{{ t.label }}</text>
       </svg>
