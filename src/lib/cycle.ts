@@ -70,3 +70,23 @@ export function eachDay(start: string, endExclusive: string): string[] {
   }
   return out;
 }
+
+/** 직접 정한 기간(양 끝 날짜 모두 포함). 예: `2026-12-10`, `2027-01-09` → "12/10 ~ 1/9" */
+export function customPeriod(start: string, endInclusive: string): Period {
+  const next = new Date(Date.parse(`${endInclusive}T00:00:00Z`) + 86_400_000);
+  const endExclusive = ymd(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+  return { start, endExclusive, label: label(start, endExclusive) };
+}
+
+/** 계획에 기간이 있으면 그 기간, 없으면 월급일 기준 주기 */
+export function periodOf(plan: { period_start?: string | null; period_end?: string | null; cycle_start_day: number } | null, now: Date): Period {
+  if (plan?.period_start && plan.period_end) return customPeriod(plan.period_start, plan.period_end);
+  return cycleOf(now, plan?.cycle_start_day ?? 10);
+}
+
+/** 기간 입력의 기본값: 월급일 주기의 첫날과 마지막 날(양 끝 포함) */
+export function defaultRange(now: Date, startDay = 10): { start: string; end: string } {
+  const p = cycleOf(now, startDay);
+  const last = new Date(Date.parse(`${p.endExclusive}T00:00:00Z`) - 86_400_000);
+  return { start: p.start, end: ymd(last.getUTCFullYear(), last.getUTCMonth() + 1, last.getUTCDate()) };
+}

@@ -1,16 +1,13 @@
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { getAudit, getLimits, getPlan, getSpends } from "@/api/spend";
 import type { AuditEntry, Limit, Plan, Spend } from "@/api/types";
 import { byCategory, ceiling, daily, inPeriod, total, upcoming, weekTotal } from "@/lib/aggregate";
-import { cycleOf, kstDate, monthOf, weekStartOf, daysBetween } from "@/lib/cycle";
-
-export type Mode = "cycle" | "month";
+import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
 
 /** 대시보드 한 화면의 데이터와 파생 값. 계산은 `lib/aggregate.ts`, 이 파일은 불러오기와 묶기만 한다. */
 export function useDashboard(clock: () => Date = () => new Date()) {
-  const mode = ref<Mode>("cycle");
   const loading = ref(true);
   const error = ref<string | null>(null);
   const spends = shallowRef<Spend[]>([]);
@@ -19,7 +16,7 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const audit = shallowRef<AuditEntry[]>([]);
 
   const now = () => clock();
-  const period = computed(() => (mode.value === "cycle" ? cycleOf(now(), plan.value?.cycle_start_day ?? 10) : monthOf(now())));
+  const period = computed(() => periodOf(plan.value, now()));
   const today = computed(() => todayOf(now()));
 
   async function load() {
@@ -38,7 +35,6 @@ export function useDashboard(clock: () => Date = () => new Date()) {
       loading.value = false;
     }
   }
-  watch(mode, load);
 
   const inRange = computed(() => inPeriod(spends.value, period.value));
   const used = computed(() => total(inRange.value));
@@ -53,5 +49,5 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { mode, loading, error, plan, audit, period, load, used, categories, days, week, recent, ceil, left, target, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, ceil, left, target, comingUp, nextExpense, dday, today };
 }

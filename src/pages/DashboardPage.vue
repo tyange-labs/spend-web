@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
 import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Wallet } from "@lucide/vue";
-import { computed, onMounted } from "vue";
+import { onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryLimits from "@/components/dashboard/CategoryLimits.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
@@ -11,7 +11,6 @@ import AuditList from "@/components/dashboard/AuditList.vue";
 import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { won } from "@/lib/format";
 import { useAuth } from "@/stores/auth";
 import { useDashboard } from "@/useDashboard";
@@ -25,8 +24,7 @@ const toggleDark = useToggle(isDark);
 onMounted(d.load);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
-const title = computed(() => (d.mode.value === "cycle" ? "이번 주기" : "이번 달"));
-const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준" : "달력 월 기준"));
+const limitNote = "월 한도 기준";
 </script>
 
 <template>
@@ -38,9 +36,6 @@ const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준"
           <span class="text-sm font-semibold">소비 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
-          <Tabs v-model="d.mode.value">
-            <TabsList><TabsTrigger value="cycle">주기</TabsTrigger><TabsTrigger value="month">달력</TabsTrigger></TabsList>
-          </Tabs>
           <Button variant="ghost" size="icon" aria-label="계획 편집" @click="router.push({ name: 'plan' })"><Settings2 class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
@@ -50,8 +45,8 @@ const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준"
 
     <main class="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
-        <p class="text-muted-foreground text-sm">{{ d.period.value.label }}<template v-if="d.target.value"> · 용돈 목표 {{ won(d.target.value) }}</template></p>
+        <h1 class="text-xl font-semibold tracking-tight">보는 기간</h1>
+        <p class="text-muted-foreground text-sm">{{ d.period.value.label }}</p>
       </div>
 
       <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
@@ -65,13 +60,13 @@ const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준"
       </template>
 
       <div v-if="!d.loading.value && !d.error.value && !d.plan.value" class="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm">
-        <span>아직 돈 계획이 없어요. 지금 가진 돈과 예정 일정을 넣으면 "남은 돈"이 보여요.</span>
+        <span>아직 돈 계획이 없어요. 보는 기간과 그 기간 시작 때 가진 돈을 넣으면 "남은 돈"이 보여요.</span>
         <Button size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
       </div>
 
       <template v-else-if="!d.error.value">
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard v-if="d.left.value !== null" title="남은 돈" :icon="Wallet" :value="won(d.left.value)" :sub="`예정 지출을 뺀 가진 돈 ${won(d.ceil.value ?? 0)} 중`" :tone="d.left.value < 0 ? 'bad' : 'default'" />
+          <KpiCard v-if="d.left.value !== null" title="남은 돈" :icon="Wallet" :value="won(d.left.value)" :sub="`처음 금액에서 예정 지출을 뺀 ${won(d.ceil.value ?? 0)} 중`" :tone="d.left.value < 0 ? 'bad' : 'default'" />
           <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 남은 돈이 보여요" />
           <KpiCard v-if="d.left.value !== null" title="이번 주기 지출" :icon="CreditCard" :value="won(d.used.value)" :sub="d.period.value.label" />
           <KpiCard title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />

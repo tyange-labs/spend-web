@@ -10,12 +10,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { kstDate } from "@/lib/cycle";
+import { defaultRange, kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { emptyPlan, KINDS, newItem, normalizePlan, validatePlan } from "@/lib/plan";
 
 const router = useRouter();
 const plan = ref<Plan>(emptyPlan());
+const periodStart = computed({ get: () => plan.value.period_start ?? "", set: (v) => { plan.value.period_start = v; } });
+const periodEnd = computed({ get: () => plan.value.period_end ?? "", set: (v) => { plan.value.period_end = v; } });
 const loading = ref(true);
 const saving = ref(false);
 
@@ -27,6 +29,11 @@ onMounted(async () => {
   try {
     const saved = await getPlan();
     plan.value = saved ? { ...saved, items: saved.items.map((i) => ({ ...i, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" } : emptyPlan();
+    if (!plan.value.period_start || !plan.value.period_end) {
+      const r = defaultRange(new Date(), plan.value.cycle_start_day);
+      plan.value.period_start = r.start;
+      plan.value.period_end = r.end;
+    }
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "불러오지 못했어요.");
   } finally {
@@ -73,11 +80,12 @@ async function save() {
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">기본 금액</CardTitle>
-            <CardDescription>지금 가진 돈과 월급일만 정하면 돼요. 목표는 따로 없어요. 값은 서버에만 저장돼요.</CardDescription>
+            <CardDescription>보는 기간과 그 시작 때 가진 돈만 정하면 돼요. 남은 돈은 그 금액에서 기간 안의 결제와 예정 지출을 빼서 자동으로 계산해요. 값은 서버에만 저장돼요.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4 sm:grid-cols-2">
-            <div class="space-y-2"><Label for="day">월급일 (1~28)</Label><Input id="day" v-model.number="plan.cycle_start_day" type="number" inputmode="numeric" min="1" max="28" /></div>
-            <div class="space-y-2"><Label for="kept">지금 있는 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /></div>
+            <div class="space-y-2"><Label for="ps">보는 기간 시작일</Label><Input id="ps" v-model="periodStart" type="date" required /></div>
+            <div class="space-y-2"><Label for="pe">보는 기간 끝일</Label><Input id="pe" v-model="periodEnd" type="date" required /></div>
+            <div class="space-y-2"><Label for="kept">기간 시작 때 가진 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /></div>
           </CardContent>
         </Card>
 

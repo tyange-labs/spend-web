@@ -43,6 +43,6 @@ export function mockPlan(now: Date): Plan {
       { date: day(13), title: "보험료", amount: -50_000, kind: "expense" },
       { date: day(18), title: "후원금", amount: -1_000, kind: "expense" },
     ],
-    next_kept_note: "다음 주기 남기는 금액 700,000원(예시)",
+    period_start: "2026-12-10", period_end: "2027-01-09", next_kept_note: "다음 주기 남기는 금액 700,000원(예시)",
   };
 }

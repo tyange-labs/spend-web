@@ -3,6 +3,7 @@ import type { Plan, PlanItem } from "@/api/types";
 /** 서버(`spend_api.rs::validate_plan`)와 같은 규칙. 화면에서 먼저 알려 주려고 같은 검사를 한 번 더 한다. */
 export const MAX_MONEY = 1_000_000_000;
 export const MAX_ITEMS = 100;
+export const MAX_PERIOD_DAYS = 400;
 
 export const KINDS: { value: PlanItem["kind"]; label: string }[] = [
   { value: "expense", label: "지출" },
@@ -19,8 +20,15 @@ const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.
 /** 틀린 곳이 있으면 사람이 읽을 첫 메시지, 없으면 null */
 export function validatePlan(plan: Plan): string | null {
   if (!Number.isInteger(plan.cycle_start_day) || plan.cycle_start_day < 1 || plan.cycle_start_day > 28) return "월급일은 1~28 사이의 숫자여야 해요.";
-  for (const [name, v] of [["용돈 목표", plan.allowance_target], ["남기는 금액", plan.kept], ["보유금", plan.holding]] as const) {
+  for (const [name, v] of [["용돈 목표", plan.allowance_target], ["처음 금액", plan.kept], ["보유금", plan.holding]] as const) {
     if (!Number.isInteger(v) || v < 0 || v > MAX_MONEY) return `${name}은 0 이상 ${MAX_MONEY.toLocaleString("ko-KR")} 이하의 정수여야 해요.`;
+  }
+  const [ps, pe] = [plan.period_start || null, plan.period_end || null];
+  if ((ps === null) !== (pe === null)) return "기간은 시작일과 끝일을 함께 넣어 주세요.";
+  if (ps !== null && pe !== null) {
+    if (!isDate(ps) || !isDate(pe)) return "기간의 날짜가 올바르지 않아요.";
+    if (ps > pe) return "기간의 끝일이 시작일보다 빠를 수 없어요.";
+    if ((Date.parse(`${pe}T00:00:00Z`) - Date.parse(`${ps}T00:00:00Z`)) / 86_400_000 > MAX_PERIOD_DAYS) return `기간은 ${MAX_PERIOD_DAYS}일 이하여야 해요.`;
   }
   if (plan.items.length > MAX_ITEMS) return `일정은 ${MAX_ITEMS}개까지 넣을 수 있어요.`;
   for (const [i, item] of plan.items.entries()) {
@@ -42,5 +50,7 @@ export function normalizePlan(plan: Plan): Plan {
       .map((i) => ({ ...i, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
       .sort((a, b) => a.date.localeCompare(b.date)),
     next_kept_note: plan.next_kept_note?.trim() ? plan.next_kept_note.trim() : undefined,
+    period_start: plan.period_start || null,
+    period_end: plan.period_end || null,
   };
 }

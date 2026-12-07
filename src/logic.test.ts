@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Limit, Plan, Spend } from "@/api/types";
 import { byCategory, ceiling, daily, inPeriod, total, upcoming, weekTotal } from "@/lib/aggregate";
-import { cycleOf, daysBetween, eachDay, monthOf, weekStartOf } from "@/lib/cycle";
+import { customPeriod, cycleOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
 import { levelOf, percent, shortTime, signed, won } from "@/lib/format";
 
 // KST 정오 근처의 UTC 시각 (12:00 KST = 03:00 UTC)
@@ -127,5 +127,20 @@ describe("format", () => {
     expect(levelOf(5, 0)).toBe("ok");
     expect(percent(82000, 100000)).toBe(82);
     expect(percent(99999, 100000)).toBe(99);
+  });
+});
+
+describe("직접 정한 기간", () => {
+  it("끝일을 포함해 다음 날을 끝(미포함)으로 둔다", () => {
+    expect(customPeriod("2026-12-10", "2027-01-09")).toEqual({ start: "2026-12-10", endExclusive: "2027-01-10", label: "12/10 ~ 1/9" });
+  });
+  it("계획에 기간이 있으면 그것을, 없으면 월급일 주기를 쓴다", () => {
+    const plan = { cycle_start_day: 10, period_start: "2026-12-01", period_end: "2026-12-07" };
+    expect(periodOf(plan, at("2026-12-20")).label).toBe("12/1 ~ 12/7");
+    expect(periodOf({ cycle_start_day: 10 }, at("2026-12-20")).label).toBe("12/10 ~ 1/9");
+    expect(periodOf(null, at("2026-12-20")).label).toBe("12/10 ~ 1/9");
+  });
+  it("기본 입력 범위는 주기의 첫날~마지막 날", () => {
+    expect(defaultRange(at("2026-12-20"))).toEqual({ start: "2026-12-10", end: "2027-01-09" });
   });
 });

@@ -17,7 +17,7 @@ describe("validatePlan — 서버 규칙과 같다", () => {
     for (const d of [1, 28]) expect(validatePlan({ ...ok(), cycle_start_day: d })).toBeNull();
   });
   it("금액은 0 이상 정수, 10억 이하", () => {
-    expect(validatePlan({ ...ok(), kept: -1 })).toMatch(/남기는 금액/);
+    expect(validatePlan({ ...ok(), kept: -1 })).toMatch(/처음 금액/);
     expect(validatePlan({ ...ok(), holding: 1_000_000_001 })).toMatch(/보유금/);
     expect(validatePlan({ ...ok(), allowance_target: 1.5 })).toMatch(/용돈 목표/);
   });
@@ -50,5 +50,22 @@ describe("normalizePlan", () => {
     });
     expect(p.items.map((i) => [i.date, i.title, i.amount])).toEqual([["2026-12-10", "월급", 1200000], ["2026-12-20", "보험", -50000], ["2026-12-31", "메모", 0]]);
     expect(p.next_kept_note).toBeUndefined();
+  });
+});
+
+describe("보는 기간", () => {
+  const base = { ...emptyPlan(), kept: 100 };
+  it("둘 다 비면 통과, 하나만 있으면 거절", () => {
+    expect(validatePlan(base)).toBeNull();
+    expect(validatePlan({ ...base, period_start: "2026-12-10" })).toContain("함께");
+  });
+  it("순서·형식·길이 검사", () => {
+    expect(validatePlan({ ...base, period_start: "2026-12-10", period_end: "2026-12-09" })).toContain("빠를 수 없어요");
+    expect(validatePlan({ ...base, period_start: "12/10", period_end: "2026-12-20" })).toContain("올바르지");
+    expect(validatePlan({ ...base, period_start: "2026-01-01", period_end: "2027-12-31" })).toContain("400일");
+    expect(validatePlan({ ...base, period_start: "2026-12-10", period_end: "2026-12-10" })).toBeNull();
+  });
+  it("저장 전 정리: 빈 문자열은 null", () => {
+    expect(normalizePlan({ ...base, period_start: "", period_end: "" }).period_start).toBeNull();
   });
 });

@@ -45,6 +45,9 @@ export interface Plan {
   holding: number;
   items: PlanItem[];
   next_kept_note?: string;
+  /** 대시보드가 보여 줄 기간(양 끝 포함). 함께 있거나 함께 없다. */
+  period_start?: string | null;
+  period_end?: string | null;
 }
 
 export interface LoginResponse {
