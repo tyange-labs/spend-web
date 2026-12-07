@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Wallet } from "@lucide/vue";
-import { onMounted } from "vue";
+import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryLimits from "@/components/dashboard/CategoryLimits.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import RecentTable from "@/components/dashboard/RecentTable.vue";
+import BalanceLine from "@/components/dashboard/BalanceLine.vue";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,12 @@ onMounted(d.load);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 const limitNote = "월 한도 기준";
+const lowSub = computed(() => {
+  const l = d.low.value;
+  if (!l) return "";
+  const [, m, day] = l.day.split("-");
+  return l.balance < 0 ? `${Number(m)}/${Number(day)}에 부족해져요` : `${Number(m)}/${Number(day)}이 가장 낮은 날`;
+});
 </script>
 
 <template>
@@ -66,12 +73,14 @@ const limitNote = "월 한도 기준";
 
       <template v-else-if="!d.error.value">
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard v-if="d.left.value !== null" title="남은 돈" :icon="Wallet" :value="won(d.left.value)" :sub="`처음 금액에서 예정 지출을 뺀 ${won(d.ceil.value ?? 0)} 중`" :tone="d.left.value < 0 ? 'bad' : 'default'" />
-          <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 남은 돈이 보여요" />
-          <KpiCard v-if="d.left.value !== null" title="이번 주기 지출" :icon="CreditCard" :value="won(d.used.value)" :sub="d.period.value.label" />
+          <KpiCard v-if="d.low.value" title="안전하게 쓸 수 있는 돈" :icon="Wallet" :value="won(Math.max(0, d.low.value.balance))" :sub="lowSub" :tone="d.low.value.balance < 0 ? 'bad' : 'default'" />
+          <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 예상 잔액이 보여요" />
+          <KpiCard v-if="d.endBalance.value !== null" title="기간 끝 예상 잔액" :icon="Target" :value="won(d.endBalance.value)" :sub="`${d.period.value.label} 마지막 날`" :tone="d.endBalance.value < 0 ? 'bad' : 'default'" />
           <KpiCard title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
           <KpiCard v-if="d.nextExpense.value" title="다음 지출 일정" :icon="CreditCard" :value="won(Math.abs(d.nextExpense.value.amount))" :sub="`${d.nextExpense.value.title} · D-${d.dday.value}`" tone="warn" />
         </section>
+
+        <BalanceLine v-if="d.series.value.length" :series="d.series.value" :today="d.today.value" :low="d.low.value" />
 
         <section class="grid gap-4 xl:grid-cols-5">
           <div class="xl:col-span-3"><DailyBars :rows="d.days.value" :range-label="d.period.value.label" /></div>

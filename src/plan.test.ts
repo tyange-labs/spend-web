@@ -69,3 +69,14 @@ describe("보는 기간", () => {
     expect(normalizePlan({ ...base, period_start: "", period_end: "" }).period_start).toBeNull();
   });
 });
+
+describe("반복 일정", () => {
+  const item = { date: "2026-12-20", title: "보험", amount: 100, kind: "expense" as const };
+  it("한 번/매월만 허용하고, 저장 전 빈 값은 null로", () => {
+    const base = { ...emptyPlan(), kept: 1, period_start: "2026-12-01", period_end: "2026-12-31" };
+    expect(validatePlan({ ...base, items: [{ ...item, repeat: "monthly" }] })).toBeNull();
+    expect(validatePlan({ ...base, items: [{ ...item, repeat: "weekly" as never }] })).toContain("반복");
+    expect(normalizePlan({ ...base, items: [item] }).items[0]!.repeat).toBeNull();
+    expect(normalizePlan({ ...base, items: [{ ...item, repeat: "monthly" }] }).items[0]!.repeat).toBe("monthly");
+  });
+});

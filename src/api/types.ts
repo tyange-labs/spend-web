@@ -26,6 +26,8 @@ export interface PlanItem {
   title: string;
   amount: number; // 입금 +, 지출 -
   kind: "expense" | "income" | "info";
+  /** 매월 반복이면 "monthly". 없으면 한 번만. */
+  repeat?: "monthly" | null;
 }
 
 /** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */

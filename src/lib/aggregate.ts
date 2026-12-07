@@ -1,4 +1,4 @@
-import type { Limit, Plan, Spend } from "@/api/types";
+import type { Limit, Plan, PlanItem, Spend } from "@/api/types";
 import { daysBetween, eachDay, type Period } from "@/lib/cycle";
 
 /** spent_at(KST ISO)의 날짜 부분 */
@@ -44,17 +44,79 @@ export function daily(spends: Spend[], p: Period, today: string): DayRow[] {
 /** 이번 주(월~) 합계. `weekStart` 이후 결제 */
 export const weekTotal = (spends: Spend[], weekStart: string): number => total(spends.filter((s) => dayOf(s) >= weekStart));
 
-/**
- * 이 기간에 쓸 수 있는 돈의 천장 = 남기는 금액 + 보유금 − (기간 안의 지출 일정).
- * 일정은 기간 안(start 이상, endExclusive 미만)의 `expense`만 센다.
- */
-export function ceiling(plan: Plan, p: Period): number {
-  const fixed = plan.items
-    .filter((i) => i.kind === "expense" && i.date >= p.start && i.date < p.endExclusive)
-    .reduce((sum, i) => sum + Math.abs(i.amount), 0);
-  return plan.kept + plan.holding - fixed;
+export interface Occurrence {
+  date: string;
+  title: string;
+  /** 지출은 음수, 입금은 양수, 알림은 0으로 맞춘 부호 있는 금액 */
+  amount: number;
+  kind: PlanItem["kind"];
+  repeat: boolean;
 }
 
-/** 앞으로 다가오는(오늘 이후) 일정을 날짜순으로 */
-export const upcoming = (plan: Plan, today: string, count = 5) =>
-  plan.items.filter((i) => i.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
+const pad = (n: number) => String(n).padStart(2, "0");
+const lastDayOf = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** 일정의 부호를 종류에 맞춘 금액: 지출 −, 입금 +, 알림 0(잔액에 영향 없음) */
+const signedAmount = (i: PlanItem): number => (i.kind === "expense" ? -Math.abs(i.amount) : i.kind === "income" ? Math.abs(i.amount) : 0);
+
+/**
+ * 일정(반복 포함)을 `[from, to)` 안의 날짜별 발생으로 펼친다. 매월 반복은 `date`의 일(日)에 매달 생기고,
+ * 그 일이 없는 짧은 달은 말일에 생긴다(예: 31일 → 2월 28일). `date` 이전에는 생기지 않는다.
+ */
+export function occurrences(plan: Plan, from: string, to: string): Occurrence[] {
+  const out: Occurrence[] = [];
+  for (const item of plan.items) {
+    const base = { title: item.title, amount: signedAmount(item), kind: item.kind };
+    if (item.repeat !== "monthly") {
+      if (item.date >= from && item.date < to) out.push({ ...base, date: item.date, repeat: false });
+      continue;
+    }
+    const [y0, m0, d0] = item.date.split("-").map(Number) as [number, number, number];
+    for (let k = 0, y = y0, m = m0; k < 600; k++) {
+      const date = `${y}-${pad(m)}-${pad(Math.min(d0, lastDayOf(y, m)))}`;
+      if (date >= to) break;
+      if (date >= from && date >= item.date) out.push({ ...base, date, repeat: true });
+      m += 1;
+      if (m > 12) { m = 1; y += 1; }
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export interface BalancePoint {
+  day: string;
+  /** 그날 끝의 예상 잔액 */
+  balance: number;
+  /** 오늘까지(실제 결제가 반영된 구간)면 true, 이후(예정만 반영)면 false */
+  actual: boolean;
+}
+
+/**
+ * 기간의 날짜별 예상 잔액. 시작 금액(`plan.kept`)에서 날마다 (그날의 실제 결제)를 빼고 (그날의 지출·입금 일정)을 반영한다.
+ * 오늘 이후는 결제가 없으니 일정만 반영된다.
+ */
+export function balanceSeries(plan: Plan, spends: Spend[], p: Period, today: string): BalancePoint[] {
+  const paid = new Map<string, number>();
+  for (const s of spends) paid.set(dayOf(s), (paid.get(dayOf(s)) ?? 0) + s.amount);
+  const planned = new Map<string, number>();
+  for (const o of occurrences(plan, p.start, p.endExclusive)) planned.set(o.date, (planned.get(o.date) ?? 0) + o.amount);
+  let balance = plan.kept;
+  return eachDay(p.start, p.endExclusive).map((day) => {
+    balance += (planned.get(day) ?? 0) - (paid.get(day) ?? 0);
+    return { day, balance, actual: day <= today };
+  });
+}
+
+/** 오늘(이전이면 기간 첫날)부터 기간 끝까지 중 예상 잔액이 가장 낮은 날. 기간이 이미 끝났으면 마지막 날. */
+export function lowPoint(series: BalancePoint[], today: string): BalancePoint | null {
+  if (series.length === 0) return null;
+  const ahead = series.filter((b) => b.day >= today);
+  const pool = ahead.length > 0 ? ahead : [series[series.length - 1]!];
+  return pool.reduce((lo, b) => (b.balance < lo.balance ? b : lo));
+}
+
+/** 앞으로 다가오는(오늘 이후 60일 안) 일정을 날짜순으로. 반복 일정은 다음 발생일로 나온다. */
+export function upcoming(plan: Plan, today: string, count = 5): Occurrence[] {
+  const end = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
+  return occurrences(plan, today, end).slice(0, count);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Limit, Plan, Spend } from "@/api/types";
-import { byCategory, ceiling, daily, inPeriod, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { balanceSeries, byCategory, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { customPeriod, cycleOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
 import { levelOf, percent, shortTime, signed, won } from "@/lib/format";
 
@@ -89,26 +89,55 @@ describe("aggregate", () => {
   });
 });
 
-describe("plan", () => {
+describe("일정 펼치기·예상 잔액", () => {
   const plan: Plan = {
-    cycle_start_day: 10, allowance_target: 400000, kept: 1200000, holding: 250000,
+    cycle_start_day: 10, allowance_target: 0, kept: 1000, holding: 0,
     items: [
-      { date: "2026-12-10", title: "월급", amount: 1200000, kind: "income" },
-      { date: "2026-12-15", title: "카드", amount: -900000, kind: "expense" },
-      { date: "2026-12-20", title: "보험", amount: -50000, kind: "expense" },
-      { date: "2026-12-25", title: "당비", amount: -1000, kind: "expense" },
-      { date: "2027-01-15", title: "다음 주기 카드", amount: -280000, kind: "expense" },
-      { date: "2026-12-31", title: "메모", amount: 0, kind: "info" },
+      { date: "2026-12-10", title: "월급", amount: 500, kind: "income", repeat: "monthly" },
+      { date: "2026-12-15", title: "카드", amount: -300, kind: "expense" },
+      { date: "2026-12-31", title: "원리금", amount: -100, kind: "expense", repeat: "monthly" },
+      { date: "2026-12-20", title: "메모", amount: 0, kind: "info" },
     ],
   };
-  it("천장 = 남기는 금액 + 보유금 − 기간 안의 지출 (499,000원)", () => {
-    expect(ceiling(plan, cycleOf(at("2026-12-15")))).toBe(499000);
+  const period = customPeriod("2026-12-10", "2027-02-28");
+
+  it("매월 반복은 같은 일에 생기고 짧은 달은 말일로 당긴다", () => {
+    const rep = occurrences(plan, "2026-12-01", "2027-03-01").filter((o) => o.title === "원리금").map((o) => o.date);
+    expect(rep).toEqual(["2026-12-31", "2027-01-31", "2027-02-28"]);
   });
-  it("다음 주기 지출·수입·메모는 천장에서 빼지 않는다", () => {
-    expect(ceiling({ ...plan, items: [plan.items[0]!, plan.items[4]!, plan.items[5]!] }, cycleOf(at("2026-12-15")))).toBe(1450000);
+  it("반복 일정의 첫 발생일 이전에는 생기지 않고, 구간 밖은 뺀다", () => {
+    expect(occurrences(plan, "2026-11-01", "2026-12-10").filter((o) => o.title === "월급")).toEqual([]);
+    expect(occurrences(plan, "2027-01-01", "2027-01-31").map((o) => o.title)).toEqual(["월급"]);
   });
-  it("다가오는 일정은 오늘 이후, 날짜순, 개수 제한", () => {
-    expect(upcoming(plan, "2026-12-16", 2).map((i) => i.title)).toEqual(["보험", "당비"]);
+  it("지출은 −, 입금은 +, 알림은 0으로 부호를 맞춘다", () => {
+    const o = occurrences({ ...plan, items: [{ date: "2026-12-15", title: "x", amount: 300, kind: "expense" }, { date: "2026-12-15", title: "y", amount: -50, kind: "income" }, plan.items[3]!] }, "2026-12-01", "2027-01-01");
+    expect(o.map((x) => x.amount).sort((a, b) => a - b)).toEqual([-300, 0, 50]);
+  });
+  it("잔액 선: 시작 금액에서 결제를 빼고 일정(입금 포함)을 날짜에 반영한다", () => {
+    const spends: Spend[] = [{ spend_id: 1, spent_at: "2026-12-12T10:00:00+09:00", merchant: "m", amount: 40, card: "", category: "x" }];
+    const s = balanceSeries(plan, spends, customPeriod("2026-12-10", "2026-12-31"), "2026-12-12");
+    const at12 = (d: string) => s.find((b) => b.day === d)!;
+    expect(at12("2026-12-10").balance).toBe(1500); // 월급 +500
+    expect(at12("2026-12-12").balance).toBe(1460); // 결제 −40
+    expect(at12("2026-12-15").balance).toBe(1160); // 카드 −300
+    expect(at12("2026-12-31").balance).toBe(1060); // 원리금 −100
+    expect(at12("2026-12-12").actual).toBe(true);
+    expect(at12("2026-12-13").actual).toBe(false);
+  });
+  it("가장 낮은 날은 오늘부터 앞으로만 본다", () => {
+    const s = balanceSeries(plan, [], period, "2026-12-16");
+    const low = lowPoint(s, "2026-12-16")!;
+    expect(low.day >= "2026-12-16").toBe(true);
+    expect(low.balance).toBe(Math.min(...s.filter((b) => b.day >= "2026-12-16").map((b) => b.balance)));
+  });
+  it("기간이 이미 끝났으면 마지막 날, 비면 null", () => {
+    const s = balanceSeries(plan, [], customPeriod("2026-12-10", "2026-12-12"), "2027-01-01");
+    expect(lowPoint(s, "2027-01-01")!.day).toBe("2026-12-12");
+    expect(lowPoint([], "2026-12-01")).toBeNull();
+  });
+  it("다가오는 일정은 오늘 이후 60일 안의 발생일을 날짜순으로, 반복은 다음 날짜로", () => {
+    const u = upcoming(plan, "2026-12-16", 3);
+    expect(u.map((i) => [i.date, i.title])).toEqual([["2026-12-20", "메모"], ["2026-12-31", "원리금"], ["2027-01-10", "월급"]]);
   });
 });
 

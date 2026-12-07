@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from "vue";
 import { getAudit, getLimits, getPlan, getSpends } from "@/api/spend";
 import type { AuditEntry, Limit, Plan, Spend } from "@/api/types";
-import { byCategory, ceiling, daily, inPeriod, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { balanceSeries, byCategory, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
@@ -42,12 +42,14 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const days = computed(() => daily(inRange.value, period.value, today.value));
   const week = computed(() => weekTotal(spends.value, weekStartOf(now())));
   const recent = computed(() => [...inRange.value].sort((a, b) => b.spent_at.localeCompare(a.spent_at)).slice(0, 8));
-  const ceil = computed(() => (plan.value ? ceiling(plan.value, period.value) : null));
-  const left = computed(() => (ceil.value === null ? null : ceil.value - used.value));
-  const target = computed(() => plan.value?.allowance_target ?? null);
+  const series = computed(() => (plan.value ? balanceSeries(plan.value, inRange.value, period.value, today.value) : []));
+  /** 기간 끝의 예상 잔액 */
+  const endBalance = computed(() => (series.value.length ? series.value[series.value.length - 1]!.balance : null));
+  /** 앞으로 가장 낮아지는 지점(= 그만큼은 안전하게 쓸 수 있는 돈의 상한) */
+  const low = computed(() => lowPoint(series.value, today.value));
   const comingUp = computed(() => (plan.value ? upcoming(plan.value, today.value) : []));
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, ceil, left, target, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, series, endBalance, low, comingUp, nextExpense, dday, today };
 }

@@ -13,7 +13,7 @@ export const KINDS: { value: PlanItem["kind"]; label: string }[] = [
 
 export const emptyPlan = (): Plan => ({ cycle_start_day: 10, allowance_target: 400_000, kept: 0, holding: 0, items: [], next_kept_note: "" });
 
-export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense" });
+export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense", repeat: null });
 
 const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
@@ -36,6 +36,7 @@ export function validatePlan(plan: Plan): string | null {
     if (!isDate(item.date)) return `${n}번째 일정의 날짜가 올바르지 않아요.`;
     const title = item.title.trim();
     if (title === "" || [...title].length > 60) return `${n}번째 일정의 이름은 1~60자여야 해요.`;
+    if (item.repeat != null && item.repeat !== "monthly") return `${n}번째 일정의 반복 값이 올바르지 않아요.`;
     if (!Number.isInteger(item.amount) || Math.abs(item.amount) > MAX_MONEY) return `${n}번째 일정의 금액이 올바르지 않아요.`;
   }
   if ([...(plan.next_kept_note ?? "")].length > 200) return "메모는 200자 이하여야 해요.";
@@ -47,7 +48,7 @@ export function normalizePlan(plan: Plan): Plan {
   return {
     ...plan,
     items: plan.items
-      .map((i) => ({ ...i, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
+      .map((i) => ({ ...i, repeat: i.repeat === "monthly" ? ("monthly" as const) : null, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
       .sort((a, b) => a.date.localeCompare(b.date)),
     next_kept_note: plan.next_kept_note?.trim() ? plan.next_kept_note.trim() : undefined,
     period_start: plan.period_start || null,

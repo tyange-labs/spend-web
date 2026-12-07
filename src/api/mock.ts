@@ -36,13 +36,13 @@ export function mockPlan(now: Date): Plan {
   const t = kstDate(now);
   const day = (ahead: number) => new Date(Date.UTC(t.y, t.m - 1, t.d + ahead)).toISOString().slice(0, 10);
   return {
-    cycle_start_day: 10, allowance_target: 400000, kept: 1_200_000, holding: 250_000,
+    cycle_start_day: 10, allowance_target: 400000, kept: 1_000_000, holding: 0,
     items: [
-      { date: day(3), title: "월급 입금 · 일부 남김", amount: 1_200_000, kind: "income" },
+      { date: day(3), title: "월급", amount: 1_200_000, kind: "income", repeat: "monthly" },
       { date: day(8), title: "카드 결제", amount: -820_000, kind: "expense" },
-      { date: day(13), title: "보험료", amount: -50_000, kind: "expense" },
+      { date: day(13), title: "보험료", amount: -50_000, kind: "expense", repeat: "monthly" },
       { date: day(18), title: "후원금", amount: -1_000, kind: "expense" },
     ],
-    period_start: "2026-12-10", period_end: "2027-01-09", next_kept_note: "다음 주기 남기는 금액 700,000원(예시)",
+    period_start: day(-5), period_end: day(25), next_kept_note: "예시 데이터예요",
   };
 }
