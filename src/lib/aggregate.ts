@@ -92,16 +92,27 @@ export interface BalancePoint {
 }
 
 /**
- * 기간의 날짜별 예상 잔액. 시작 금액(`plan.kept`)에서 날마다 (그날의 실제 결제)를 빼고 (그날의 지출·입금 일정)을 반영한다.
+ * 기간의 날짜별 예상 잔액.
+ * - `plan.balance_at`이 있으면 `plan.kept`는 그 시각의 잔액이다. 그날부터 그리고, 그 시각 이후의 결제와 그 다음 날부터의 일정만 반영한다.
+ * - 없으면 `plan.kept`는 기간 시작 때 가진 돈이고, 기간 전체의 결제·일정을 반영한다.
  * 오늘 이후는 결제가 없으니 일정만 반영된다.
  */
 export function balanceSeries(plan: Plan, spends: Spend[], p: Period, today: string): BalancePoint[] {
+  const anchorAt = plan.balance_at ?? null;
+  const anchorDay = anchorAt ? anchorAt.slice(0, 10) : null;
   const paid = new Map<string, number>();
-  for (const s of spends) paid.set(dayOf(s), (paid.get(dayOf(s)) ?? 0) + s.amount);
+  for (const s of spends) {
+    if (anchorAt && anchorDay && !(dayOf(s) > anchorDay || (dayOf(s) === anchorDay && s.spent_at > anchorAt))) continue;
+    paid.set(dayOf(s), (paid.get(dayOf(s)) ?? 0) + s.amount);
+  }
   const planned = new Map<string, number>();
-  for (const o of occurrences(plan, p.start, p.endExclusive)) planned.set(o.date, (planned.get(o.date) ?? 0) + o.amount);
+  for (const o of occurrences(plan, p.start, p.endExclusive)) {
+    if (anchorDay && o.date <= anchorDay) continue; // 센 날까지의 일정은 이미 잔액에 반영됐다고 본다
+    planned.set(o.date, (planned.get(o.date) ?? 0) + o.amount);
+  }
+  const days = eachDay(p.start, p.endExclusive).filter((d) => !anchorDay || d >= anchorDay);
   let balance = plan.kept;
-  return eachDay(p.start, p.endExclusive).map((day) => {
+  return days.map((day) => {
     balance += (planned.get(day) ?? 0) - (paid.get(day) ?? 0);
     return { day, balance, actual: day <= today };
   });

@@ -80,3 +80,12 @@ describe("반복 일정", () => {
     expect(normalizePlan({ ...base, items: [{ ...item, repeat: "monthly" }] }).items[0]!.repeat).toBe("monthly");
   });
 });
+
+describe("balance_at", () => {
+  it("저장 전 정리에서 빈 값은 null, 시각이 아니면 거절", () => {
+    const base = { ...emptyPlan(), kept: 1, period_start: "2026-12-01", period_end: "2026-12-31" };
+    expect(normalizePlan({ ...base, balance_at: "" }).balance_at).toBeNull();
+    expect(validatePlan({ ...base, balance_at: "어제" })).toContain("시각");
+    expect(validatePlan({ ...base, balance_at: "2026-12-07T20:45:00+09:00" })).toBeNull();
+  });
+});

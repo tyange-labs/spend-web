@@ -20,16 +20,26 @@ const plan = ref<Plan>(emptyPlan());
 const periodStart = computed({ get: () => plan.value.period_start ?? "", set: (v) => { plan.value.period_start = v; } });
 const periodEnd = computed({ get: () => plan.value.period_end ?? "", set: (v) => { plan.value.period_end = v; } });
 const loading = ref(true);
+const loadedKept = ref<number | null>(null);
 const saving = ref(false);
 
 const todayYmd = () => { const t = kstDate(new Date()); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
 // 금액 칸은 "지출"이어도 양수로 입력하고, 저장할 때 부호를 맞춘다(normalizePlan).
+const nowKst = () => `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
+const asOf = computed(() => {
+  const at = plan.value.balance_at;
+  if (!at || plan.value.kept !== loadedKept.value) return "";
+  const [d, t] = at.split("T");
+  const [, m, day] = (d ?? "").split("-");
+  return `${Number(m)}/${Number(day)} ${(t ?? "").slice(0, 5)}에 센 금액이에요.`;
+});
 const shown = (n: number) => Math.abs(n);
 
 onMounted(async () => {
   try {
     const saved = await getPlan();
     plan.value = saved ? { ...saved, items: saved.items.map((i) => ({ ...i, repeat: i.repeat ?? null, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" } : emptyPlan();
+    loadedKept.value = plan.value.kept;
     if (!plan.value.period_start || !plan.value.period_end) {
       const r = defaultRange(new Date(), plan.value.cycle_start_day);
       plan.value.period_start = r.start;
@@ -48,6 +58,7 @@ const problem = computed(() => validatePlan(plan.value));
 const preview = computed(() => {
   if (problem.value) return null;
   const n = normalizePlan(plan.value);
+  if (!n.balance_at || n.kept !== loadedKept.value) n.balance_at = nowKst();
   const s = balanceSeries(n, [], customPeriod(n.period_start!, n.period_end!), todayYmd());
   return s.length ? s[s.length - 1]!.balance : null;
 });
@@ -60,7 +71,10 @@ async function save() {
   if (err) return void toast.error(err);
   saving.value = true;
   try {
-    const saved = await putPlan(normalizePlan(plan.value));
+    // 금액을 새로 입력했거나 처음이면 "지금 센 금액"으로 기준 시각을 갱신한다. 일정만 고친 때는 기준을 그대로 둔다.
+    const next = normalizePlan(plan.value);
+    if (!next.balance_at || next.kept !== loadedKept.value) next.balance_at = nowKst();
+    const saved = await putPlan(next);
     if (saved) plan.value = { ...saved, items: saved.items.map((i) => ({ ...i, repeat: i.repeat ?? null, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" };
     toast.success("저장했어요.");
     await router.push({ name: "dashboard" });
@@ -87,12 +101,12 @@ async function save() {
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">기본 금액</CardTitle>
-            <CardDescription>보는 기간과 그 시작 때 가진 돈만 정하면 돼요. 남은 돈은 그 금액에서 기간 안의 결제와 예정 지출을 빼서 자동으로 계산해요. 값은 서버에만 저장돼요.</CardDescription>
+            <CardDescription>보는 기간과 지금 남은 돈만 정하면 돼요. 저장한 시각 이후의 결제가 들어올 때마다 이 금액에서 자동으로 빠져요. 값은 서버에만 저장돼요.</CardDescription>
           </CardHeader>
-          <CardContent class="grid gap-4 sm:grid-cols-2">
-            <div class="space-y-2"><Label for="ps">보는 기간 시작일</Label><Input id="ps" v-model="periodStart" type="date" required /></div>
-            <div class="space-y-2"><Label for="pe">보는 기간 끝일</Label><Input id="pe" v-model="periodEnd" type="date" required /></div>
-            <div class="space-y-2"><Label for="kept">기간 시작 때 가진 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /></div>
+          <CardContent class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            <div class="space-y-2"><Label for="ps">보는 기간 시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
+            <div class="space-y-2"><Label for="pe">보는 기간 끝일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
+            <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /><p v-if="asOf" class="text-muted-foreground text-xs">{{ asOf }} 금액을 바꾸면 기준 시각이 지금으로 바뀌어요.</p></div>
           </CardContent>
         </Card>
 
@@ -103,18 +117,18 @@ async function save() {
           </CardHeader>
           <CardContent class="space-y-3">
             <p v-if="plan.items.length === 0" class="text-muted-foreground text-sm">일정이 없어요.</p>
-            <div v-for="(item, i) in plan.items" :key="i" class="grid grid-cols-[1fr_auto] gap-2 rounded-lg border p-3 sm:grid-cols-[8.5rem_1fr_7rem_5.5rem_5.5rem_auto] sm:items-center">
-              <Input v-model="item.date" type="date" aria-label="날짜" class="col-span-2 sm:col-span-1" />
-              <Input v-model="item.title" placeholder="이름 (예: 카드 결제)" aria-label="이름" class="col-span-2 sm:col-span-1" />
+            <div v-for="(item, i) in plan.items" :key="i" class="grid grid-cols-[1.6fr_1fr_1fr] gap-2 rounded-lg border p-3 [&>*]:min-w-0 sm:grid-cols-[8.5rem_1fr_7rem_5.5rem_5.5rem_auto] sm:items-center">
+              <Input v-model="item.date" type="date" aria-label="날짜" class="col-span-2 w-full min-w-0 sm:col-span-1" />
+              <Button variant="ghost" size="icon" aria-label="일정 삭제" class="justify-self-end sm:order-last" @click="remove(i)"><Trash2 class="size-4" /></Button>
+              <Input v-model="item.title" placeholder="이름 (예: 카드 결제)" aria-label="이름" class="col-span-3 sm:col-span-1" />
               <Input v-model.number="item.amount" type="number" inputmode="numeric" min="0" placeholder="금액" aria-label="금액" />
-              <select v-model="item.kind" aria-label="종류" class="border-input bg-background h-9 rounded-md border px-2 text-sm">
+              <select v-model="item.kind" aria-label="종류" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm">
                 <option v-for="k in KINDS" :key="k.value" :value="k.value">{{ k.label }}</option>
               </select>
-              <select v-model="item.repeat" aria-label="반복" class="border-input bg-background h-9 rounded-md border px-2 text-sm">
+              <select v-model="item.repeat" aria-label="반복" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm">
                 <option :value="null">한 번</option>
                 <option value="monthly">매월</option>
               </select>
-              <Button variant="ghost" size="icon" aria-label="일정 삭제" @click="remove(i)"><Trash2 class="size-4" /></Button>
             </div>
             <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />일정 추가</Button>
           </CardContent>

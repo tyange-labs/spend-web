@@ -50,6 +50,8 @@ export interface Plan {
   /** 대시보드가 보여 줄 기간(양 끝 포함). 함께 있거나 함께 없다. */
   period_start?: string | null;
   period_end?: string | null;
+  /** `kept`를 센 시각(KST ISO). 있으면 kept는 그때의 잔액이고 그 이후의 결제·일정만 반영한다. */
+  balance_at?: string | null;
 }
 
 export interface LoginResponse {

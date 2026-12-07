@@ -30,6 +30,7 @@ export function validatePlan(plan: Plan): string | null {
     if (ps > pe) return "기간의 끝일이 시작일보다 빠를 수 없어요.";
     if ((Date.parse(`${pe}T00:00:00Z`) - Date.parse(`${ps}T00:00:00Z`)) / 86_400_000 > MAX_PERIOD_DAYS) return `기간은 ${MAX_PERIOD_DAYS}일 이하여야 해요.`;
   }
+  if (plan.balance_at && Number.isNaN(Date.parse(plan.balance_at))) return "금액을 센 시각이 올바르지 않아요.";
   if (plan.items.length > MAX_ITEMS) return `일정은 ${MAX_ITEMS}개까지 넣을 수 있어요.`;
   for (const [i, item] of plan.items.entries()) {
     const n = i + 1;
@@ -53,5 +54,6 @@ export function normalizePlan(plan: Plan): Plan {
     next_kept_note: plan.next_kept_note?.trim() ? plan.next_kept_note.trim() : undefined,
     period_start: plan.period_start || null,
     period_end: plan.period_end || null,
+    balance_at: plan.balance_at || null,
   };
 }

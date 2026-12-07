@@ -124,6 +124,21 @@ describe("일정 펼치기·예상 잔액", () => {
     expect(at12("2026-12-12").actual).toBe(true);
     expect(at12("2026-12-13").actual).toBe(false);
   });
+  it("지금 남은 돈(balance_at) 기준: 그 시각 이후의 결제와 다음 날부터의 일정만 반영한다", () => {
+    const anchored: Plan = { ...plan, kept: 300, balance_at: "2026-12-12T20:00:00+09:00" };
+    const spends: Spend[] = [
+      { spend_id: 1, spent_at: "2026-12-12T10:00:00+09:00", merchant: "m", amount: 40, card: "", category: "x" }, // 센 시각 이전 → 이미 반영됨
+      { spend_id: 2, spent_at: "2026-12-12T21:00:00+09:00", merchant: "m", amount: 30, card: "", category: "x" }, // 같은 날 센 뒤 → 반영
+      { spend_id: 3, spent_at: "2026-12-13T09:00:00+09:00", merchant: "m", amount: 20, card: "", category: "x" },
+    ];
+    const s = balanceSeries(anchored, spends, customPeriod("2026-12-10", "2026-12-31"), "2026-12-13");
+    expect(s[0]!.day).toBe("2026-12-12"); // 센 날부터 그린다
+    const by = (d: string) => s.find((b) => b.day === d)!.balance;
+    expect(by("2026-12-12")).toBe(270); // 300 − 30
+    expect(by("2026-12-13")).toBe(250); // − 20
+    expect(by("2026-12-15")).toBe(-50); // 카드 −300
+    expect(by("2026-12-31")).toBe(-150); // 원리금 −100 (12/10 월급은 센 날 이전이라 제외)
+  });
   it("가장 낮은 날은 오늘부터 앞으로만 본다", () => {
     const s = balanceSeries(plan, [], period, "2026-12-16");
     const low = lowPoint(s, "2026-12-16")!;
