@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
+import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryLimits from "@/components/dashboard/CategoryLimits.vue";
@@ -12,7 +12,7 @@ import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { percent, won } from "@/lib/format";
+import { won } from "@/lib/format";
 import { useAuth } from "@/stores/auth";
 import { useDashboard } from "@/useDashboard";
 
@@ -26,8 +26,6 @@ onMounted(d.load);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 const title = computed(() => (d.mode.value === "cycle" ? "이번 주기" : "이번 달"));
-const goal = computed(() => (d.target.value ? percent(d.used.value, d.target.value) : null));
-const goalTone = computed(() => (goal.value === null ? "default" : goal.value >= 100 ? "bad" : goal.value >= 80 ? "warn" : "good"));
 const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준" : "달력 월 기준"));
 </script>
 
@@ -67,17 +65,16 @@ const limitNote = computed(() => (d.mode.value === "cycle" ? "월 한도 기준"
       </template>
 
       <div v-if="!d.loading.value && !d.error.value && !d.plan.value" class="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm">
-        <span>아직 돈 계획이 없어요. 남기는 금액과 일정을 넣으면 "남은 돈"과 다가오는 일정이 보여요.</span>
+        <span>아직 돈 계획이 없어요. 지금 가진 돈과 예정 일정을 넣으면 "남은 돈"이 보여요.</span>
         <Button size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
       </div>
 
       <template v-else-if="!d.error.value">
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard v-if="d.left.value !== null" title="남은 돈" :icon="Wallet" :value="won(d.left.value)" :sub="`가용 ${won(d.ceil.value ?? 0)} 중`" :tone="d.left.value < 0 ? 'bad' : 'default'" />
+          <KpiCard v-if="d.left.value !== null" title="남은 돈" :icon="Wallet" :value="won(d.left.value)" :sub="`예정 지출을 뺀 가진 돈 ${won(d.ceil.value ?? 0)} 중`" :tone="d.left.value < 0 ? 'bad' : 'default'" />
           <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 남은 돈이 보여요" />
-          <KpiCard v-if="goal !== null" title="용돈 목표 대비" :icon="Target" :value="`${goal}%`" :sub="`${won(d.used.value)} / ${won(d.target.value ?? 0)}`" :tone="goalTone" />
-          <KpiCard v-else title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
-          <KpiCard v-if="goal !== null" title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
+          <KpiCard v-if="d.left.value !== null" title="이번 주기 지출" :icon="CreditCard" :value="won(d.used.value)" :sub="d.period.value.label" />
+          <KpiCard title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
           <KpiCard v-if="d.nextExpense.value" title="다음 지출 일정" :icon="CreditCard" :value="won(Math.abs(d.nextExpense.value.amount))" :sub="`${d.nextExpense.value.title} · D-${d.dday.value}`" tone="warn" />
         </section>
 

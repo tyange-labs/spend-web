@@ -73,13 +73,11 @@ async function save() {
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">기본 금액</CardTitle>
-            <CardDescription>월급에서 남기는 돈과 이미 가진 돈. 이 값은 서버에만 저장돼요.</CardDescription>
+            <CardDescription>지금 가진 돈과 월급일만 정하면 돼요. 목표는 따로 없어요. 값은 서버에만 저장돼요.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-2"><Label for="day">월급일 (1~28)</Label><Input id="day" v-model.number="plan.cycle_start_day" type="number" inputmode="numeric" min="1" max="28" /></div>
-            <div class="space-y-2"><Label for="target">한 주기 용돈 목표 (원)</Label><Input id="target" v-model.number="plan.allowance_target" type="number" inputmode="numeric" min="0" /></div>
-            <div class="space-y-2"><Label for="kept">남기는 금액 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /></div>
-            <div class="space-y-2"><Label for="holding">보유금 (원)</Label><Input id="holding" v-model.number="plan.holding" type="number" inputmode="numeric" min="0" /></div>
+            <div class="space-y-2"><Label for="kept">지금 있는 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /></div>
           </CardContent>
         </Card>
 
@@ -105,11 +103,11 @@ async function save() {
 
         <Card class="shadow-xs">
           <CardHeader><CardTitle class="text-sm">메모</CardTitle><CardDescription>대시보드 일정 카드 아래에 보여요. (200자)</CardDescription></CardHeader>
-          <CardContent><Input v-model="plan.next_kept_note" placeholder="예: 다음 주기 남기는 금액 …원(잠정)" aria-label="메모" /></CardContent>
+          <CardContent><Input v-model="plan.next_kept_note" placeholder="예: 다음 달 월급 들어오면 …" aria-label="메모" /></CardContent>
         </Card>
 
         <div class="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
-          <div class="text-sm"><span class="text-muted-foreground">이 주기에 쓸 수 있는 돈 (미리보기)</span><div class="tabular text-lg font-semibold">{{ won(preview) }}</div></div>
+          <div class="text-sm"><span class="text-muted-foreground">예정 지출을 뺀 남은 돈 (미리보기)</span><div class="tabular text-lg font-semibold">{{ won(preview) }}</div></div>
           <div class="flex items-center gap-3">
             <span v-if="problem" class="text-destructive max-w-60 text-xs">{{ problem }}</span>
             <Button :disabled="saving || !!problem" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
