@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ArrowLeft, Plus, Trash2 } from "@lucide/vue";
+import { Plus, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { getPlan, putPlan } from "@/api/spend";
 import type { Plan } from "@/api/types";
+import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -120,12 +121,7 @@ async function save() {
 
 <template>
   <div class="min-h-screen">
-    <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6">
-        <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'settings' })"><ArrowLeft class="size-4" /></Button>
-        <h1 class="text-sm font-semibold">돈 계획</h1>
-      </div>
-    </header>
+    <AppHeader title="돈 계획" back="settings" />
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <CrossfadeSwap :loading="loading">

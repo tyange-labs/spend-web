@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft } from "@lucide/vue";
+
 import { onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
+import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,20 +25,14 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
 
 <template>
   <div class="min-h-screen">
-    <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
-          <h1 class="text-sm font-semibold">분석</h1>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="tabular text-muted-foreground text-xs">{{ d.period.value.label }}</span>
-          <Tabs v-model="d.unit.value">
-            <TabsList class="h-7"><TabsTrigger value="day" class="px-2 text-xs">일별</TabsTrigger><TabsTrigger value="week" class="px-2 text-xs">주별</TabsTrigger></TabsList>
-          </Tabs>
-        </div>
-      </div>
-    </header>
+    <AppHeader title="분석" wide>
+      <template #extra>
+        <span class="tabular text-muted-foreground mr-1 hidden text-xs sm:inline">{{ d.period.value.label }}</span>
+        <Tabs v-model="d.unit.value" class="mr-1">
+          <TabsList class="h-7"><TabsTrigger value="day" class="px-2 text-xs">일별</TabsTrigger><TabsTrigger value="week" class="px-2 text-xs">주별</TabsTrigger></TabsList>
+        </Tabs>
+      </template>
+    </AppHeader>
 
     <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive mb-4 rounded-lg border p-4 text-sm">

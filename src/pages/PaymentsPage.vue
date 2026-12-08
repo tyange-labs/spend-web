@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft, Search } from "@lucide/vue";
+
+import { Search } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { Badge } from "@/components/ui/badge";
+import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,7 +17,6 @@ import { categoryTotals, filterPayments, groupByDay } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 import { useDashboard } from "@/useDashboard";
 
-const router = useRouter();
 const route = useRoute();
 const d = useDashboard();
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
@@ -57,15 +58,9 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
 
 <template>
   <div class="min-h-screen">
-    <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
-          <h1 class="text-sm font-semibold">결제 내역</h1>
-        </div>
-        <span class="tabular text-muted-foreground text-xs">{{ d.period.value.label }}</span>
-      </div>
-    </header>
+    <AppHeader title="결제 내역">
+      <template #extra><span class="tabular text-muted-foreground mr-1 hidden text-xs sm:inline">{{ d.period.value.label }}</span></template>
+    </AppHeader>
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
