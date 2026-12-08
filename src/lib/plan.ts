@@ -11,9 +11,28 @@ export const KINDS: { value: PlanItem["kind"]; label: string }[] = [
   { value: "info", label: "알림" },
 ];
 
+/** 미리 알림 선택지. `key`는 일수를 쉼표로 이은 값("3,1"), 빈 값은 알림 없음. */
+export const REMINDS: { key: string; label: string }[] = [
+  { key: "", label: "알림 없음" },
+  { key: "3,1", label: "3일 전 · 1일 전" },
+  { key: "1", label: "1일 전" },
+  { key: "3", label: "3일 전" },
+  { key: "7,3,1", label: "7일·3일·1일 전" },
+];
+export const BIZDAYS: { value: "" | "next" | "prev"; label: string }[] = [
+  { value: "", label: "날짜 그대로" },
+  { value: "next", label: "다음 영업일(출금)" },
+  { value: "prev", label: "이전 영업일(급여)" },
+];
+
+export const remindKey = (days: number[] | null | undefined): string => (days && days.length ? [...days].sort((a, b) => b - a).join(",") : "");
+export const remindDays = (key: string): number[] | null => (key ? key.split(",").map(Number) : null);
+/** 서버 규칙: 1~30 사이의 서로 다른 값 최대 3개 */
+export const validRemindDays = (days: number[]): boolean => days.length <= 3 && new Set(days).size === days.length && days.every((d) => Number.isInteger(d) && d >= 1 && d <= 30);
+
 export const emptyPlan = (): Plan => ({ cycle_start_day: 10, allowance_target: 0, kept: 0, holding: 0, items: [], next_kept_note: "" });
 
-export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense", repeat: null });
+export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense", repeat: null, remind_days: null, bizday: null });
 
 const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
@@ -38,6 +57,8 @@ export function validatePlan(plan: Plan): string | null {
     const title = item.title.trim();
     if (title === "" || [...title].length > 60) return `${n}번째 일정의 이름은 1~60자여야 해요.`;
     if (item.repeat != null && item.repeat !== "monthly") return `${n}번째 일정의 반복 값이 올바르지 않아요.`;
+    if (item.remind_days && !validRemindDays(item.remind_days)) return `${n}번째 일정의 미리 알림 일수가 올바르지 않아요.`;
+    if (item.bizday != null && item.bizday !== "next" && item.bizday !== "prev") return `${n}번째 일정의 영업일 보정 값이 올바르지 않아요.`;
     if (!Number.isInteger(item.amount) || Math.abs(item.amount) > MAX_MONEY) return `${n}번째 일정의 금액이 올바르지 않아요.`;
   }
   if ([...(plan.next_kept_note ?? "")].length > 200) return "메모는 200자 이하여야 해요.";
@@ -51,7 +72,7 @@ export function normalizePlan(plan: Plan): Plan {
     // 목표 잔액 칸을 비우면 "정하지 않음"(0)
     allowance_target: Math.trunc(Number(plan.allowance_target) || 0),
     items: plan.items
-      .map((i) => ({ ...i, repeat: i.repeat === "monthly" ? ("monthly" as const) : null, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
+      .map((i) => ({ ...i, repeat: i.repeat === "monthly" ? ("monthly" as const) : null, remind_days: i.remind_days && i.remind_days.length ? i.remind_days : null, bizday: i.bizday === "next" || i.bizday === "prev" ? i.bizday : null, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
       .sort((a, b) => a.date.localeCompare(b.date)),
     next_kept_note: plan.next_kept_note?.trim() ? plan.next_kept_note.trim() : undefined,
     period_start: plan.period_start || null,

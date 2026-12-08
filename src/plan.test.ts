@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/api/types";
-import { emptyPlan, normalizePlan, validatePlan } from "@/lib/plan";
+import { emptyPlan, normalizePlan, remindDays, remindKey, validatePlan } from "@/lib/plan";
 
 const ok = (): Plan => ({
   cycle_start_day: 10, allowance_target: 400000, kept: 1000000, holding: 100000,
@@ -98,5 +98,27 @@ describe("목표 잔액 입력", () => {
     expect(validatePlan({ ...base, allowance_target: -1 })).toContain("목표 잔액");
     expect(validatePlan({ ...base, allowance_target: 1.5 })).toContain("목표 잔액");
     expect(validatePlan({ ...base, allowance_target: 300000 })).toBeNull();
+  });
+});
+
+describe("미리 알림·영업일 보정", () => {
+  const base = { ...emptyPlan(), kept: 1, period_start: "2026-12-01", period_end: "2026-12-31" };
+  const item = { date: "2026-12-10", title: "원리금", amount: 204400, kind: "info" as const, repeat: "monthly" as const };
+  it("선택지 ↔ 일수 변환", () => {
+    expect(remindKey([1, 3])).toBe("3,1");
+    expect(remindKey(null)).toBe("");
+    expect(remindDays("3,1")).toEqual([3, 1]);
+    expect(remindDays("")).toBeNull();
+  });
+  it("서버와 같은 규칙으로 검증", () => {
+    expect(validatePlan({ ...base, items: [{ ...item, remind_days: [3, 1], bizday: "next" }] })).toBeNull();
+    for (const bad of [[0], [31], [1, 2, 3, 4], [3, 3]]) expect(validatePlan({ ...base, items: [{ ...item, remind_days: bad }] })).toContain("미리 알림");
+    expect(validatePlan({ ...base, items: [{ ...item, bizday: "later" as never }] })).toContain("영업일");
+  });
+  it("저장 전 정리: 빈 값은 null", () => {
+    const n = normalizePlan({ ...base, items: [{ ...item, remind_days: [], bizday: null }] }).items[0]!;
+    expect(n.remind_days).toBeNull();
+    expect(n.bizday).toBeNull();
+    expect(normalizePlan({ ...base, items: [{ ...item, remind_days: [3, 1], bizday: "prev" }] }).items[0]).toMatchObject({ remind_days: [3, 1], bizday: "prev" });
   });
 });

@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { balanceSeries, targetGap } from "@/lib/aggregate";
 import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
-import { emptyPlan, KINDS, newItem, normalizePlan, validatePlan } from "@/lib/plan";
+import { BIZDAYS, emptyPlan, KINDS, newItem, normalizePlan, REMINDS, remindDays, remindKey, validatePlan } from "@/lib/plan";
 
 const router = useRouter();
 const plan = ref<Plan>(emptyPlan());
@@ -86,6 +86,14 @@ const preview = computed(() => {
 
 const previewGap = computed(() => (preview.value === null ? null : targetGap(preview.value, Number(plan.value.allowance_target) || 0)));
 
+// 서버에 이미 있는 값이 선택지에 없으면(예: 2일 전) 그 값을 "직접 지정"으로 더해 보여 준다.
+const remindOptions = (days: number[] | null | undefined) => {
+  const key = remindKey(days);
+  return key === "" || REMINDS.some((r) => r.key === key) ? REMINDS : [...REMINDS, { key, label: `직접 지정 (${key.split(",").join("·")}일 전)` }];
+};
+const setRemind = (item: { remind_days?: number[] | null }, key: string) => { item.remind_days = remindDays(key); };
+const setBizday = (item: { bizday?: "next" | "prev" | null }, v: string) => { item.bizday = v === "next" || v === "prev" ? v : null; };
+
 const add = () => plan.value.items.push(newItem(todayYmd()));
 const remove = (i: number) => plan.value.items.splice(i, 1);
 
@@ -152,7 +160,7 @@ async function save() {
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">일정</CardTitle>
-            <CardDescription>"지출"은 빼고 "입금"은 더해서 예상 잔액을 그려요. "매월"은 첫 날짜의 일(日)에 매달 생기고, 짧은 달은 말일이에요. 금액은 양수로 넣으면 저장할 때 부호를 맞춰요.</CardDescription>
+            <CardDescription>"지출"은 빼고 "입금"은 더해서 예상 잔액을 그려요. "매월"은 첫 날짜의 일(日)에 매달 생기고, 짧은 달은 말일이에요. 금액은 양수로 넣으면 저장할 때 부호를 맞춰요. "미리 알림"은 실제 출금일(영업일 보정 후)의 며칠 전 오전 9시 이후에 텔레그램으로 알려 줘요. 다른 계좌에서 나가는 대출 원리금은 종류를 "알림"으로 두면 잔액 계산에 영향이 없어요.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-3">
             <p v-if="plan.items.length === 0" class="text-muted-foreground text-sm">등록한 수입/지출이 없어요.</p>
@@ -168,6 +176,14 @@ async function save() {
                 <option :value="null">한 번</option>
                 <option value="monthly">매월</option>
               </select>
+              <div class="col-span-3 grid grid-cols-2 gap-2 sm:col-span-6">
+                <select :value="remindKey(item.remind_days)" aria-label="미리 알림" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm" @change="setRemind(item, ($event.target as HTMLSelectElement).value)">
+                  <option v-for="r in remindOptions(item.remind_days)" :key="r.key" :value="r.key">{{ r.key === "" ? "미리 알림 없음" : r.label }}</option>
+                </select>
+                <select :value="item.bizday ?? ''" aria-label="영업일 보정" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm" @change="setBizday(item, ($event.target as HTMLSelectElement).value)">
+                  <option v-for="b in BIZDAYS" :key="b.value" :value="b.value">{{ b.label }}</option>
+                </select>
+              </div>
             </div>
             <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />수입/지출 추가</Button>
           </CardContent>

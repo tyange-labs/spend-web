@@ -28,6 +28,10 @@ export interface PlanItem {
   kind: "expense" | "income" | "info";
   /** 매월 반복이면 "monthly". 없으면 한 번만. */
   repeat?: "monthly" | null;
+  /** 실제 날짜의 며칠 전에 텔레그램으로 알릴지(예: [3, 1]). 없으면 알리지 않는다. */
+  remind_days?: number[] | null;
+  /** 영업일 보정: next = 비영업일이면 다음 영업일(출금), prev = 이전 영업일(급여). 알림 날짜 계산에만 쓴다. */
+  bizday?: "next" | "prev" | null;
 }
 
 /** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */
