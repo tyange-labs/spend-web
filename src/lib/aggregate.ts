@@ -59,6 +59,8 @@ export interface Occurrence {
   amount: number;
   kind: PlanItem["kind"];
   repeat: boolean;
+  /** 부호 없는 금액(알림 일정도 금액을 그대로) */
+  face: number;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -74,7 +76,7 @@ const signedAmount = (i: PlanItem): number => (i.kind === "expense" ? -Math.abs(
 export function occurrences(plan: Plan, from: string, to: string): Occurrence[] {
   const out: Occurrence[] = [];
   for (const item of plan.items) {
-    const base = { title: item.title, amount: signedAmount(item), kind: item.kind };
+    const base = { title: item.title, amount: signedAmount(item), kind: item.kind, face: Math.abs(item.amount) };
     if (item.repeat !== "monthly") {
       if (item.date >= from && item.date < to) out.push({ ...base, date: item.date, repeat: false });
       continue;

@@ -32,6 +32,8 @@ export interface PlanItem {
   remind_days?: number[] | null;
   /** 영업일 보정: next = 비영업일이면 다음 영업일(출금), prev = 이전 영업일(급여). 알림 날짜 계산에만 쓴다. */
   bizday?: "next" | "prev" | null;
+  /** 입금해야 할 계좌(`은행명 계좌번호`). 알림 메시지에 복사하기 쉽게 실린다. 화면에서는 고치지 않고 저장 때 그대로 둔다. */
+  pay_to?: string | null;
 }
 
 /** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */
