@@ -7,13 +7,22 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/
 import type { DayRow } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 
-const props = defineProps<{ rows: DayRow[] }>();
+const props = defineProps<{ rows: DayRow[]; unit?: "day" | "week" }>();
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const longLabel = (day: string) => {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return `${m}/${d} (${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
 };
+const isWeek = computed(() => props.unit === "week");
+// 주별이면 `day`는 그 주의 월요일: "12/7 ~ 12/13"
+const rangeLabel = (day: string) => {
+  const end = new Date(Date.parse(`${day}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+  const [, m, d] = day.split("-");
+  const [, em, ed] = end.split("-");
+  return `${Number(m)}/${Number(d)} ~ ${Number(em)}/${Number(ed)}`;
+};
+const tipLabel = (day: string) => (isWeek.value ? rangeLabel(day) : longLabel(day));
 const shortLabel = (day: string) => {
   const [, m, d] = day.split("-");
   return `${Number(m)}/${Number(d)}`;
@@ -21,6 +30,7 @@ const shortLabel = (day: string) => {
 
 // 눌러서 고른 날. 처음엔 가장 최근 날(오늘)을 보여 준다.
 const picked = ref<string | null>(null);
+watch(() => props.unit, () => { picked.value = null; });
 watch(() => props.rows, () => { if (picked.value && !props.rows.some((r) => r.day === picked.value)) picked.value = null; });
 const selIndex = computed(() => {
   const i = props.rows.findIndex((r) => r.day === picked.value);
@@ -57,7 +67,7 @@ const yFormat = (tick: number | Date) => { const n = Number(tick); return n === 
 const select = (d: Datum) => { picked.value = d.day; };
 const events = { [GroupedBar.selectors.bar]: { click: select } };
 const tooltip = (d: Datum) =>
-  `<div class="bg-background text-foreground border rounded-lg px-2.5 py-1.5 text-xs shadow-md"><div class="text-muted-foreground">${longLabel(d.day)}</div><div class="font-semibold tabular-nums">${won(d.amount)}</div></div>`;
+  `<div class="bg-background text-foreground border rounded-lg px-2.5 py-1.5 text-xs shadow-md"><div class="text-muted-foreground">${tipLabel(d.day)}</div><div class="font-semibold tabular-nums">${won(d.amount)}</div></div>`;
 const triggers = { [GroupedBar.selectors.bar]: tooltip };
 
 // 선택한 날짜의 아래 글자를 굵게. Unovis는 눈금마다 글자 모양을 따로 못 줘서 그려진 뒤에 글자만 찾아 꾸민다.
@@ -88,7 +98,7 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
 <template>
   <Card class="shadow-xs">
     <CardHeader>
-      <CardTitle class="text-sm">일별 지출</CardTitle>
+      <CardTitle class="text-sm">{{ isWeek ? "주별 지출" : "일별 지출" }}</CardTitle>
     </CardHeader>
     <CardContent>
       <div ref="box">

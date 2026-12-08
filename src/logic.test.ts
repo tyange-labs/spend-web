@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Plan, Spend } from "@/api/types";
-import { balanceSeries, categoryTotals, targetGap, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
-import { customPeriod, cycleOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
+import { balanceSeries, categoryTotals, dayTotal, filterPayments, groupByDay, targetGap, weekly, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { addDays, customPeriod, cycleOf, mondayOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
 import { levelOf, percent, shortTime, signed, won } from "@/lib/format";
 
 // KST 정오 근처의 UTC 시각 (12:00 KST = 03:00 UTC)
@@ -195,5 +195,52 @@ describe("목표 잔액", () => {
   it("목표가 없으면(0 이하) 비교하지 않는다", () => {
     expect(targetGap(500, 0)).toBeNull();
     expect(targetGap(500, -1)).toBeNull();
+  });
+});
+
+describe("일별·주별 전환용 계산", () => {
+  const sp = (id: number, day: string, amount: number): Spend => ({ spend_id: id, spent_at: `${day}T12:00:00+09:00`, merchant: "m", amount, card: "", category: "x" });
+  it("월요일 찾기와 날짜 더하기", () => {
+    expect(mondayOf("2026-12-07")).toBe("2026-12-07"); // 월
+    expect(mondayOf("2026-12-13")).toBe("2026-12-07"); // 일
+    expect(mondayOf("2026-12-08")).toBe("2026-12-07");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDays("2026-12-01", -1)).toBe("2026-11-30");
+  });
+  it("하루 합계", () => {
+    const s = [sp(1, "2026-12-07", 100), sp(2, "2026-12-07", 50), sp(3, "2026-12-08", 7)];
+    expect(dayTotal(s, "2026-12-07")).toBe(150);
+    expect(dayTotal(s, "2026-12-09")).toBe(0);
+  });
+  it("주별: 월요일 시작, 오늘이 속한 주까지, 0원 주도 채운다", () => {
+    const p = customPeriod("2026-11-30", "2026-12-20"); // 월요일 시작
+    const s = [sp(1, "2026-11-30", 10), sp(2, "2026-12-06", 5), sp(3, "2026-12-14", 20)];
+    const rows = weekly(s, p, "2026-12-16");
+    expect(rows).toEqual([{ day: "2026-11-30", amount: 15 }, { day: "2026-12-07", amount: 0 }, { day: "2026-12-14", amount: 20 }]);
+  });
+  it("주별: 기간이 이미 끝났으면 마지막 날이 속한 주까지", () => {
+    const p = customPeriod("2026-11-30", "2026-12-13");
+    expect(weekly([], p, "2027-01-01").map((r) => r.day)).toEqual(["2026-11-30", "2026-12-07"]);
+  });
+});
+
+describe("결제 내역 거르기·묶기", () => {
+  const sp = (id: number, at: string, merchant: string, amount: number, category: string): Spend => ({ spend_id: id, spent_at: at, merchant, amount, card: "", category });
+  const list = [
+    sp(3, "2026-12-08T09:29:00+09:00", "우지커피 구로지타워점", 3300, "커피"),
+    sp(2, "2026-12-07T15:43:00+09:00", "지타워약국", 3000, "의료"),
+    sp(1, "2026-12-07T09:06:00+09:00", "우지커피 구로지타워", 2000, "커피"),
+  ];
+  it("가맹점 검색은 대소문자를 가리지 않고, 카테고리와 함께 걸린다", () => {
+    expect(filterPayments(list, { query: "우지", category: null }).map((s) => s.spend_id)).toEqual([3, 1]);
+    expect(filterPayments(list, { query: "", category: "의료" }).map((s) => s.spend_id)).toEqual([2]);
+    expect(filterPayments(list, { query: "약국", category: "커피" })).toEqual([]);
+    expect(filterPayments(list, { query: "  ", category: null })).toHaveLength(3);
+    expect(filterPayments([sp(9, "2026-12-08T10:00:00+09:00", "GS25", 1, "편의점")], { query: "gs", category: null })).toHaveLength(1);
+  });
+  it("날짜별로 묶어 합계를 낸다(최신 날짜 먼저, 안의 순서는 유지)", () => {
+    const g = groupByDay(list);
+    expect(g.map((x) => [x.day, x.total, x.items.map((i) => i.spend_id)])).toEqual([["2026-12-08", 3300, [3]], ["2026-12-07", 5000, [2, 1]]]);
+    expect(groupByDay([])).toEqual([]);
   });
 });

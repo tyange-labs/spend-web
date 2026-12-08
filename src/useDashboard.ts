@@ -1,13 +1,15 @@
 import { computed, ref, shallowRef } from "vue";
 import { getPlan, getSpends } from "@/api/spend";
 import type { Plan, Spend } from "@/api/types";
-import { balanceSeries, categoryTotals, targetGap, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { balanceSeries, categoryTotals, dayTotal, targetGap, daily, weekly, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
 
 /** 대시보드 한 화면의 데이터와 파생 값. 계산은 `lib/aggregate.ts`, 이 파일은 불러오기와 묶기만 한다. */
 export function useDashboard(clock: () => Date = () => new Date()) {
+  /** 지출 보기 단위: 기본은 일별 */
+  const unit = ref<"day" | "week">("day");
   const loading = ref(true);
   const error = ref<string | null>(null);
   const spends = shallowRef<Spend[]>([]);
@@ -36,8 +38,13 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const used = computed(() => total(inRange.value));
   const categories = computed(() => categoryTotals(inRange.value));
   const days = computed(() => daily(inRange.value, period.value, today.value));
+  const weeks = computed(() => weekly(inRange.value, period.value, today.value));
+  const chartRows = computed(() => (unit.value === "week" ? weeks.value : days.value));
+  const todaySpent = computed(() => dayTotal(spends.value, today.value));
   const week = computed(() => weekTotal(spends.value, weekStartOf(now())));
-  const recent = computed(() => [...inRange.value].sort((a, b) => b.spent_at.localeCompare(a.spent_at)).slice(0, 8));
+  /** 기간 안의 결제 전부(최신순) */
+  const payments = computed(() => [...inRange.value].sort((a, b) => b.spent_at.localeCompare(a.spent_at)));
+  const recent = computed(() => payments.value.slice(0, 8));
   const series = computed(() => (plan.value ? balanceSeries(plan.value, inRange.value, period.value, today.value) : []));
   /** 기간 끝의 예상 잔액 */
   const endBalance = computed(() => (series.value.length ? series.value[series.value.length - 1]!.balance : null));
@@ -57,5 +64,5 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, period, load, used, categories, days, week, recent, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, period, load, used, categories, days, weeks, chartRows, unit, todaySpent, week, payments, recent, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
 }

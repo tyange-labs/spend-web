@@ -90,3 +90,17 @@ export function defaultRange(now: Date, startDay = 10): { start: string; end: st
   const last = new Date(Date.parse(`${p.endExclusive}T00:00:00Z`) - 86_400_000);
   return { start: p.start, end: ymd(last.getUTCFullYear(), last.getUTCMonth() + 1, last.getUTCDate()) };
 }
+
+/** 날짜 `d`가 속한 주의 월요일 'YYYY-MM-DD' */
+export function mondayOf(d: string): string {
+  const [y, m, day] = d.split("-").map(Number) as [number, number, number];
+  const sinceMonday = (new Date(Date.UTC(y, m - 1, day)).getUTCDay() + 6) % 7;
+  const monday = new Date(Date.UTC(y, m - 1, day) - sinceMonday * 86_400_000);
+  return ymd(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate());
+}
+
+/** `d`에서 `n`일 뒤(음수면 앞) 'YYYY-MM-DD' */
+export function addDays(d: string, n: number): string {
+  const t = new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000);
+  return ymd(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}

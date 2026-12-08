@@ -7,6 +7,7 @@ export const router = createRouter({
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0, left: 0 },
   routes: [
     { path: "/", name: "dashboard", component: () => import("@/pages/DashboardPage.vue") },
+    { path: "/payments", name: "payments", component: () => import("@/pages/PaymentsPage.vue") },
     { path: "/settings", name: "settings", component: () => import("@/pages/SettingsPage.vue") },
     { path: "/plan", name: "plan", component: () => import("@/pages/PlanPage.vue") },
     { path: "/login", name: "login", component: () => import("@/pages/LoginPage.vue"), meta: { public: true } },

@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import type { Spend } from "@/api/types";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronRight } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { shortTime } from "@/lib/format";
 
 defineProps<{ rows: Spend[] }>();
+defineEmits<{ more: [] }>();
 </script>
 
 <template>
   <Card class="shadow-xs">
-    <CardHeader><CardTitle class="text-sm">최근 결제</CardTitle></CardHeader>
+    <CardHeader>
+      <CardTitle class="text-sm">최근 결제</CardTitle>
+      <CardAction><Button variant="ghost" size="sm" class="text-muted-foreground -mr-2 h-7 gap-0.5 px-2 text-xs" @click="$emit('more')">더보기<ChevronRight class="size-3.5" /></Button></CardAction>
+    </CardHeader>
     <Table>
       <TableHeader>
         <TableRow>

@@ -1,5 +1,5 @@
 import type { Plan, PlanItem, Spend } from "@/api/types";
-import { daysBetween, eachDay, type Period } from "@/lib/cycle";
+import { addDays, daysBetween, eachDay, mondayOf, type Period } from "@/lib/cycle";
 
 /** spent_at(KST ISO)의 날짜 부분 */
 export const dayOf = (s: Spend): string => s.spent_at.slice(0, 10);
@@ -142,4 +142,53 @@ export function upcoming(plan: Plan, today: string, count = 5): Occurrence[] {
 export function targetGap(expected: number, target: number): { diff: number; reached: boolean } | null {
   if (!(target > 0)) return null;
   return { diff: expected - target, reached: expected >= target };
+}
+
+/** 그날의 지출 합계 */
+export const dayTotal = (spends: Spend[], day: string): number => total(spends.filter((s) => dayOf(s) === day));
+
+/**
+ * 기간을 월요일 시작 주 단위로 묶은 합계(오늘이 속한 주까지, 0원 주도 채움). `day`는 그 주의 월요일.
+ * `spends`는 이미 기간 안의 결제여야 한다. 기간이 월요일에 시작하지 않으면 첫 주는 기간 시작 이후만 센다.
+ */
+export function weekly(spends: Spend[], p: Period, today: string): DayRow[] {
+  const lastDay = today < p.endExclusive ? today : addDays(p.endExclusive, -1);
+  const rows: DayRow[] = [];
+  for (let w = mondayOf(p.start); w <= lastDay; w = addDays(w, 7)) {
+    const next = addDays(w, 7);
+    rows.push({ day: w, amount: total(spends.filter((s) => dayOf(s) >= w && dayOf(s) < next)) });
+  }
+  return rows;
+}
+
+export interface PaymentFilter {
+  /** 가맹점 이름에 들어 있는 글자(대소문자 무시). 비면 전부 */
+  query: string;
+  /** 카테고리. null이면 전부 */
+  category: string | null;
+}
+
+/** 결제 목록 거르기(가맹점 검색 + 카테고리). 순서는 그대로 둔다. */
+export function filterPayments(spends: Spend[], f: PaymentFilter): Spend[] {
+  const q = f.query.trim().toLowerCase();
+  return spends.filter((s) => (f.category === null || s.category === f.category) && (q === "" || s.merchant.toLowerCase().includes(q)));
+}
+
+export interface DayGroup {
+  day: string; // YYYY-MM-DD
+  total: number;
+  items: Spend[];
+}
+
+/** 날짜별로 묶는다. 날짜는 최신순, 같은 날 안에서도 최신순(입력이 최신순이면 그대로 유지된다). */
+export function groupByDay(spends: Spend[]): DayGroup[] {
+  const groups = new Map<string, DayGroup>();
+  for (const s of spends) {
+    const day = dayOf(s);
+    const g = groups.get(day) ?? { day, total: 0, items: [] };
+    g.total += s.amount;
+    g.items.push(s);
+    groups.set(day, g);
+  }
+  return [...groups.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
