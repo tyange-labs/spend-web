@@ -44,10 +44,17 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   /** 기간 끝의 예상 잔액 */
   const endBalance = computed(() => (series.value.length ? series.value[series.value.length - 1]!.balance : null));
   /** 앞으로 가장 낮아지는 지점(= 그만큼은 안전하게 쓸 수 있는 돈의 상한) */
+  /** 오늘 끝의 잔액(기간이 아직 시작 전이면 첫날, 이미 끝났으면 마지막 날) */
+  const nowBalance = computed(() => {
+    const s = series.value;
+    if (!s.length) return null;
+    const upto = s.filter((b) => b.day <= today.value);
+    return (upto.length ? upto[upto.length - 1]! : s[0]!).balance;
+  });
   const low = computed(() => lowPoint(series.value, today.value));
   const comingUp = computed(() => (plan.value ? upcoming(plan.value, today.value) : []));
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, series, endBalance, low, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, series, nowBalance, endBalance, low, comingUp, nextExpense, dday, today };
 }

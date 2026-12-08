@@ -7,7 +7,6 @@ import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import RecentTable from "@/components/dashboard/RecentTable.vue";
-import BalanceLine from "@/components/dashboard/BalanceLine.vue";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
@@ -37,10 +36,10 @@ const basis = computed(() => {
   return { text: `기간 시작 금액 ${won(plan.kept)}에서 계산 중이에요 · 톱니바퀴에서 지금 남은 돈을 다시 저장해 주세요`, warn: true };
 });
 const lowSub = computed(() => {
-  const l = d.low.value;
-  if (!l) return "";
+  const l = d.low.value, now = d.nowBalance.value;
+  if (!l || now === null || l.balance >= now) return "오늘 기준";
   const [, m, day] = l.day.split("-");
-  return l.balance < 0 ? `${Number(m)}/${Number(day)}에 부족해져요` : `${Number(m)}/${Number(day)}이 가장 낮은 날`;
+  return `${Number(m)}/${Number(day)}에 ${won(l.balance)}까지 내려가요`;
 });
 </script>
 
@@ -83,14 +82,12 @@ const lowSub = computed(() => {
 
       <template v-else-if="!d.error.value">
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard v-if="d.low.value" title="안전하게 쓸 수 있는 돈" :icon="Wallet" :value="won(Math.max(0, d.low.value.balance))" :sub="lowSub" :tone="d.low.value.balance < 0 ? 'bad' : 'default'" />
-          <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 예상 잔액이 보여요" />
-          <KpiCard v-if="d.endBalance.value !== null" title="기간 끝 예상 잔액" :icon="Target" :value="won(d.endBalance.value)" sub="기간 마지막 날 기준" :tone="d.endBalance.value < 0 ? 'bad' : 'default'" />
+          <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'" />
+          <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요" />
+          <KpiCard v-if="d.endBalance.value !== null" title="목표 잔액" :icon="Target" :value="won(d.endBalance.value)" sub="기간 마지막 날 기준" :tone="d.endBalance.value < 0 ? 'bad' : 'default'" />
           <KpiCard title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
           <KpiCard v-if="d.nextExpense.value" title="다음 지출 일정" :icon="CreditCard" :value="won(Math.abs(d.nextExpense.value.amount))" :sub="`${d.nextExpense.value.title} · D-${d.dday.value}`" tone="warn" />
         </section>
-
-        <BalanceLine v-if="d.series.value.length" :series="d.series.value" :today="d.today.value" :low="d.low.value" />
 
         <section class="grid gap-4 xl:grid-cols-5">
           <div class="xl:col-span-3"><DailyBars :rows="d.days.value" :range-label="d.period.value.label" /></div>
