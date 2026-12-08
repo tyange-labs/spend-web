@@ -18,7 +18,7 @@ watch(() => props.rows, () => { if (picked.value && !props.rows.some((r) => r.da
 const selected = computed(() => props.rows.find((r) => r.day === picked.value) ?? props.rows[props.rows.length - 1] ?? null);
 const selIndex = computed(() => props.rows.findIndex((r) => r.day === selected.value?.day));
 
-const W = 560, BASE = 140;
+const W = 560, BASE = 140, EDGE = 24;
 const bars = computed(() => {
   const n = Math.max(props.rows.length, 1);
   const max = Math.max(1, ...props.rows.map((r) => r.amount));
@@ -27,11 +27,13 @@ const bars = computed(() => {
   return props.rows.map((r, i) => {
     const h = r.amount === 0 ? 2 : Math.max(4, Math.round((r.amount / max) * 110));
     const [, m, d] = r.day.split("-");
-    return { key: r.day, slotX: i * slot, slot, x: i * slot + (slot - w) / 2, w, h, y: BASE - h, amount: r.amount, label: `${Number(m)}/${Number(d)}` };
+    const x = i * slot + (slot - w) / 2;
+    // 글자는 막대 가운데에 두되, 가장자리에서 잘리지 않게 안쪽으로 당긴다.
+    const cx = Math.min(W - EDGE, Math.max(EDGE, x + w / 2));
+    return { key: r.day, slotX: i * slot, slot, x, w, h, y: BASE - h, cx, amount: r.amount, label: `${Number(m)}/${Number(d)}` };
   });
 });
 const showEvery = computed(() => Math.ceil(props.rows.length / 8));
-const compact = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n % 10000 === 0 ? 0 : 1)}만` : n >= 1000 ? `${(n / 1000).toFixed(1)}천` : String(n));
 </script>
 
 <template>
@@ -48,8 +50,8 @@ const compact = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n % 10000 ==
         <g v-for="(b, i) in bars" :key="b.key" class="cursor-pointer" @click="picked = b.key">
           <rect :x="b.slotX" y="0" :width="b.slot" :height="BASE + 8" fill="transparent" />
           <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="4" :class="selected?.day === b.key ? 'fill-foreground' : 'fill-muted-foreground/25'" />
-          <text v-if="b.amount > 0 && (rows.length <= 14 || selected?.day === b.key)" :x="b.x + b.w / 2" :y="b.y - 5" text-anchor="middle" font-size="11" class="fill-foreground">{{ rows.length <= 14 ? won(b.amount).replace('원', '') : compact(b.amount) }}</text>
-          <text v-if="i === selIndex || (i % showEvery === 0 && Math.abs(i - selIndex) * 2 >= showEvery)" :x="b.x + b.w / 2" y="162" text-anchor="middle" :font-size="i === selIndex ? 12 : 11" :font-weight="i === selIndex ? 700 : 400" :class="i === selIndex ? 'fill-foreground' : 'fill-muted-foreground'">{{ b.label }}</text>
+          <text v-if="b.amount > 0 && (rows.length <= 14 || selected?.day === b.key)" :x="b.cx" :y="b.y - 5" text-anchor="middle" font-size="11" class="fill-foreground">{{ won(b.amount).replace('원', '') }}</text>
+          <text v-if="i === selIndex || (i % showEvery === 0 && Math.abs(i - selIndex) * 2 >= showEvery)" :x="b.cx" y="162" text-anchor="middle" :font-size="i === selIndex ? 12 : 11" :font-weight="i === selIndex ? 700 : 400" :class="i === selIndex ? 'fill-foreground' : 'fill-muted-foreground'">{{ b.label }}</text>
         </g>
       </svg>
     </CardContent>
