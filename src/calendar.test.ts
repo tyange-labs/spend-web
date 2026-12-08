@@ -51,3 +51,13 @@ describe("calendar", () => {
     expect(e[0]).toMatchObject({ amount: 2000, refund: true });
   });
 });
+
+describe("calendar layer override", () => {
+  it("일정이 층을 지정하면 종류·제목보다 우선한다", () => {
+    expect(layerOfItem({ kind: "info", title: "통신", layer: "fixed" })).toBe("fixed");
+    expect(layerOfItem({ kind: "info", title: "통신", layer: null })).toBe("loan");
+    const p: Plan = { cycle_start_day: 10, allowance_target: 0, kept: 0, holding: 0, items: [{ date: "2026-12-13", title: "통신", amount: 1000, kind: "info", repeat: "monthly", layer: "fixed" }] };
+    const e = calendarEntries(p, [], "2026-12-01", "2027-01-01", "2026-12-08");
+    expect(e.map((x) => [x.layer, x.amount])).toEqual([["fixed", 1000]]);
+  });
+});
