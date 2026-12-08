@@ -52,7 +52,7 @@ const lowSub = computed(() => {
 
 <template>
   <div class="min-h-screen">
-    <AppHeader :back="false" wide />
+    <AppHeader wide />
 
     <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <CrossfadeSwap :loading="!booted">
@@ -60,7 +60,7 @@ const lowSub = computed(() => {
         <div class="space-y-4">
           <Reveal :index="0">
             <h1 class="tabular text-xl font-semibold tracking-tight">{{ d.period.value.label }}</h1>
-            <p v-if="basis" :class="['text-sm', basis.warn ? 'text-warning' : 'text-muted-foreground']">{{ basis.text }}</p>
+            <p v-if="basis && perms.can('kpi:read')" :class="['text-sm', basis.warn ? 'text-warning' : 'text-muted-foreground']">{{ basis.text }}</p>
           </Reveal>
 
           <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
