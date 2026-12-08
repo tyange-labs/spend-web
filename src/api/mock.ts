@@ -1,4 +1,4 @@
-import type { Limit, Plan, Spend } from "@/api/types";
+import type { Checklist, Limit, Plan, Spend } from "@/api/types";
 import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
 
 /**
@@ -49,3 +49,27 @@ export function mockPlan(now: Date): Plan {
     period_start: day(-5), period_end: day(25), next_kept_note: "예시 데이터예요",
   };
 }
+
+// 체크리스트 목업: 나는 "나", 상대는 "상대". 금액·이름은 모두 지어낸 값이다.
+const mockApproved = new Set<string>(["가 원리금|2026-12-01"]);
+export function mockChecklist(from: string, to: string): Checklist {
+  const all = [
+    { key: "가 원리금|2026-12-01", title: "가 원리금", amount: 400_000, day: "2026-12-01" },
+    { key: "나 원리금|2026-12-10", title: "나 원리금", amount: 200_000, day: "2026-12-10" },
+    { key: "나 원리금 ②|2026-12-11", title: "나 원리금 ②", amount: 30_000, day: "2026-12-11" },
+    { key: "다 이자|2026-12-14", title: "다 이자", amount: 230_000, day: "2026-12-14" },
+  ].filter((i) => i.day >= from && i.day <= to);
+  return {
+    can_approve: true, me: "나",
+    items: all.map((i) => {
+      const mine = mockApproved.has(i.key);
+      const other = i.key.startsWith("가");
+      return {
+        key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null,
+        approvals: [{ label: "나", at: mine ? "2026-12-01T10:00:00+09:00" : null }, { label: "상대", at: other ? "2026-12-01T11:00:00+09:00" : null }],
+        confirmed: mine && other, approved_by_me: mine,
+      };
+    }),
+  };
+}
+export function mockApprove(key: string, approve: boolean) { if (approve) mockApproved.add(key); else mockApproved.delete(key); return { key, approved: approve }; }

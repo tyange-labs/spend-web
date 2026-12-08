@@ -176,6 +176,7 @@ async function save() {
                 <option :value="null">한 번</option>
                 <option value="monthly">매월</option>
               </select>
+              <label class="text-muted-foreground col-span-3 flex items-center gap-2 text-xs sm:col-span-6"><input type="checkbox" :checked="!!item.checklist" class="size-4" @change="item.checklist = ($event.target as HTMLInputElement).checked || null" />출납 체크리스트에 올리기 (두 사람이 출금을 확인해야 확정)</label>
               <div class="col-span-3 grid grid-cols-2 gap-2 sm:col-span-6">
                 <select :value="remindKey(item.remind_days)" aria-label="미리 알림" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm" @change="setRemind(item, ($event.target as HTMLSelectElement).value)">
                   <option v-for="r in remindOptions(item.remind_days)" :key="r.key" :value="r.key">{{ r.key === "" ? "미리 알림 없음" : r.label }}</option>

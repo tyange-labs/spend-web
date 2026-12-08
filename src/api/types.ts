@@ -34,6 +34,35 @@ export interface PlanItem {
   bizday?: "next" | "prev" | null;
   /** 입금해야 할 계좌(`은행명 계좌번호`). 알림 메시지에 복사하기 쉽게 실린다. 화면에서는 고치지 않고 저장 때 그대로 둔다. */
   pay_to?: string | null;
+  /** 출납 체크리스트에 올릴지(반드시 내야 하는 돈). 켜면 회차마다 승인을 모은다. */
+  checklist?: boolean | null;
+}
+
+export interface CheckApproval {
+  label: string;
+  /** 승인한 시각(KST ISO). 아직이면 null */
+  at: string | null;
+}
+
+export interface CheckItem {
+  /** 회차 키(승인·취소 때 그대로 보낸다) */
+  key: string;
+  title: string;
+  amount: number;
+  /** 일정에 적힌 날짜 */
+  nominal: string;
+  /** 영업일 보정 뒤 실제 날짜 */
+  actual: string;
+  pay_to: string | null;
+  approvals: CheckApproval[];
+  confirmed: boolean;
+  approved_by_me: boolean;
+}
+
+export interface Checklist {
+  items: CheckItem[];
+  can_approve: boolean;
+  me: string | null;
 }
 
 /** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */
