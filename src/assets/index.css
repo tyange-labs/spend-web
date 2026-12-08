@@ -97,3 +97,8 @@ input[type="date"] {
 input[type="date"]::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* 다크 모드에서 달력 아이콘이 배경에 묻히지 않게 입력칸의 색 체계를 다크로 맞춘다. */
+.dark input[type="date"] {
+  color-scheme: dark;
+}

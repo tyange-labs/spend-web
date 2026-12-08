@@ -104,8 +104,8 @@ async function save() {
             <CardDescription>보는 기간과 지금 남은 돈만 정하면 돼요. 저장한 시각 이후의 결제가 들어올 때마다 이 금액에서 자동으로 빠져요. 값은 서버에만 저장돼요.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-            <div class="space-y-2"><Label for="ps">보는 기간 시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
-            <div class="space-y-2"><Label for="pe">보는 기간 끝일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
+            <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
+            <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
             <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /><p v-if="asOf" class="text-muted-foreground text-xs">{{ asOf }} 금액을 바꾸면 기준 시각이 지금으로 바뀌어요.</p></div>
           </CardContent>
         </Card>
