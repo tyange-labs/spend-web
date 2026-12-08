@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { balanceSeries, targetGap } from "@/lib/aggregate";
 import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -40,6 +41,7 @@ onMounted(async () => {
     const saved = await getPlan();
     plan.value = saved ? { ...saved, items: saved.items.map((i) => ({ ...i, repeat: i.repeat ?? null, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" } : emptyPlan();
     loadedKept.value = plan.value.kept;
+    targetOn.value = (Number(plan.value.allowance_target) || 0) > 0;
     if (!plan.value.period_start || !plan.value.period_end) {
       const r = defaultRange(new Date(), plan.value.cycle_start_day);
       plan.value.period_start = r.start;
@@ -51,6 +53,23 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
+// 목표 잔액 켜기/끄기. 서버는 금액 하나만 저장하므로 "꺼짐"은 0으로 저장하고, 마지막 금액은 이 기기에 기억해 뒀다가 다시 켤 때 되돌린다.
+const REMEMBER_KEY = "spend.targetAmount";
+const readRemembered = (): number => { try { return Number(localStorage.getItem(REMEMBER_KEY)) || 0; } catch { return 0; } };
+const remember = (n: number) => { try { localStorage.setItem(REMEMBER_KEY, String(n)); } catch { /* 기억하지 못해도 동작에는 지장 없다 */ } };
+const targetOn = ref(false);
+function toggleTarget(on: boolean) {
+  const current = Number(plan.value.allowance_target) || 0;
+  if (on) {
+    plan.value.allowance_target = current > 0 ? current : readRemembered();
+    targetOn.value = true;
+  } else {
+    if (current > 0) remember(current);
+    plan.value.allowance_target = 0;
+    targetOn.value = false;
+  }
+}
 
 const problem = computed(() => validatePlan(plan.value));
 // 이 화면의 천장 미리보기: 남기는 금액 + 보유금 − 지출 일정 합
@@ -69,6 +88,7 @@ const add = () => plan.value.items.push(newItem(todayYmd()));
 const remove = (i: number) => plan.value.items.splice(i, 1);
 
 async function save() {
+  if (targetOn.value && !(Number(plan.value.allowance_target) > 0)) return void toast.error("목표 잔액 금액을 넣거나 스위치를 꺼 주세요.");
   const err = validatePlan(plan.value);
   if (err) return void toast.error(err);
   saving.value = true;
@@ -109,7 +129,17 @@ async function save() {
             <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
             <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
             <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /><p v-if="asOf" class="text-muted-foreground text-xs">{{ asOf }} 금액을 바꾸면 기준 시각이 지금으로 바뀌어요.</p></div>
-            <div class="space-y-2"><Label for="target">목표 잔액 (원)</Label><Input id="target" v-model.number="plan.allowance_target" type="number" inputmode="numeric" min="0" placeholder="0" /><p class="text-muted-foreground text-xs">종료일에 남기고 싶은 돈이에요. 0이면 정하지 않아요.</p></div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <Label for="target-on">목표 잔액</Label>
+                <Switch id="target-on" :model-value="targetOn" aria-label="목표 잔액 켜기" @update:model-value="toggleTarget" />
+              </div>
+              <template v-if="targetOn">
+                <Input id="target" v-model.number="plan.allowance_target" type="number" inputmode="numeric" min="1" placeholder="원" aria-label="목표 잔액 (원)" />
+                <p class="text-muted-foreground text-xs">종료일에 남기고 싶은 돈이에요.</p>
+              </template>
+              <p v-else class="text-muted-foreground text-xs">꺼져 있어요. 켜면 목표 금액과 예상 잔액을 비교해 줘요.</p>
+            </div>
           </CardContent>
         </Card>
 
