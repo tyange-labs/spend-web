@@ -16,3 +16,7 @@
   - `progress/Progress.vue`: 한도 단계 색을 위해 `indicatorClass` 속성을 더했다.
   - 생성기가 `from "cn"`으로 쓴 import를 모두 `@/lib/utils`로 바꿨다(없는 패키지 `cn`을 가져오게 됨). 새 컴포넌트를 추가한 뒤에는 `grep -r 'from "cn"' src`로 확인하고 같게 바꾼다.
 - TS 6: `baseUrl`은 쓰지 않는다(`paths`만). `erasableSyntaxOnly`라 클래스 생성자 매개변수 속성(`constructor(public x)`)은 못 쓴다.
+
+## 차트 (Unovis)
+- 차트는 **Unovis**(`@unovis/ts`·`@unovis/vue`)를 shadcn-vue `chart` 부품(`src/components/ui/chart/`, `bun x --bun shadcn-vue@latest add chart`)으로 쓴다. CLI가 만든 `from "cn"`은 `@/lib/utils`로 바꾸고 `bun remove cn` 한다(이전 컴포넌트와 같은 함정).
+- 일별 지출은 `src/components/dashboard/DailyBars.vue`. 막대 클릭으로 날을 고르고(`events`), 툴팁은 `triggers`. **막대 색 함수는 선택이 바뀔 때 새 함수여야 다시 칠해진다**(computed로 만든다). 눈금 글자는 컨테이너가 `!important`로 색을 정해서, 선택한 날짜 강조는 그려진 뒤 `style.setProperty(..., "important")`로 덮어쓴다.

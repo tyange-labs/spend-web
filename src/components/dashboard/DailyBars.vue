@@ -1,39 +1,88 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { GroupedBar } from "@unovis/ts";
+import { VisAxis, VisGroupedBar, VisXYContainer } from "@unovis/vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import type { DayRow } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 
 const props = defineProps<{ rows: DayRow[] }>();
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-const label = (day: string) => {
+const longLabel = (day: string) => {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return `${m}/${d} (${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
+};
+const shortLabel = (day: string) => {
+  const [, m, d] = day.split("-");
+  return `${Number(m)}/${Number(d)}`;
 };
 
 // 눌러서 고른 날. 처음엔 가장 최근 날(오늘)을 보여 준다.
 const picked = ref<string | null>(null);
 watch(() => props.rows, () => { if (picked.value && !props.rows.some((r) => r.day === picked.value)) picked.value = null; });
-const selected = computed(() => props.rows.find((r) => r.day === picked.value) ?? props.rows[props.rows.length - 1] ?? null);
-const selIndex = computed(() => props.rows.findIndex((r) => r.day === selected.value?.day));
-
-const W = 560, BASE = 140, EDGE = 24;
-const bars = computed(() => {
-  const n = Math.max(props.rows.length, 1);
-  const max = Math.max(1, ...props.rows.map((r) => r.amount));
-  const slot = W / n;
-  const w = Math.min(40, Math.max(6, slot * 0.7));
-  return props.rows.map((r, i) => {
-    const h = r.amount === 0 ? 2 : Math.max(4, Math.round((r.amount / max) * 110));
-    const [, m, d] = r.day.split("-");
-    const x = i * slot + (slot - w) / 2;
-    // 글자는 막대 가운데에 두되, 가장자리에서 잘리지 않게 안쪽으로 당긴다.
-    const cx = Math.min(W - EDGE, Math.max(EDGE, x + w / 2));
-    return { key: r.day, slotX: i * slot, slot, x, w, h, y: BASE - h, cx, amount: r.amount, label: `${Number(m)}/${Number(d)}` };
-  });
+const selIndex = computed(() => {
+  const i = props.rows.findIndex((r) => r.day === picked.value);
+  return i >= 0 ? i : props.rows.length - 1;
 });
-const showEvery = computed(() => Math.ceil(props.rows.length / 8));
+const selected = computed(() => props.rows[selIndex.value] ?? null);
+
+type Datum = { i: number; day: string; amount: number };
+const data = computed<Datum[]>(() => props.rows.map((r, i) => ({ i, day: r.day, amount: r.amount })));
+
+const config = { amount: { label: "지출", color: "var(--foreground)" } } satisfies ChartConfig;
+
+// 아래 눈금: 8개 안팎만 보이게 솎되, 선택한 날은 항상 넣고 그 옆 눈금은 겹치지 않게 뺀다.
+const xTicks = computed(() => {
+  const n = props.rows.length;
+  const step = Math.max(1, Math.ceil(n / 8));
+  const sel = selIndex.value;
+  const out: number[] = [];
+  for (let i = 0; i < n; i += step) if (Math.abs(i - sel) * 2 >= step) out.push(i);
+  if (sel >= 0) out.push(sel);
+  return out.sort((a, b) => a - b);
+});
+
+const x = (d: Datum) => d.i;
+const y = (d: Datum) => d.amount;
+// 선택이 바뀌면 새 함수가 되도록 computed로 만든다(같은 함수면 Unovis가 색을 다시 칠하지 않는다).
+const color = computed(() => {
+  const sel = selIndex.value;
+  return (d: Datum) => (d.i === sel ? "var(--foreground)" : "color-mix(in oklab, var(--muted-foreground) 30%, transparent)");
+});
+const xFormat = (tick: number | Date) => shortLabel(props.rows[Math.round(Number(tick))]?.day ?? "");
+const yFormat = (tick: number | Date) => { const n = Number(tick); return n === 0 ? "0" : n >= 10000 ? `${n / 10000}만` : `${n / 1000}천`; };
+
+const select = (d: Datum) => { picked.value = d.day; };
+const events = { [GroupedBar.selectors.bar]: { click: select } };
+const tooltip = (d: Datum) =>
+  `<div class="bg-background text-foreground border rounded-lg px-2.5 py-1.5 text-xs shadow-md"><div class="text-muted-foreground">${longLabel(d.day)}</div><div class="font-semibold tabular-nums">${won(d.amount)}</div></div>`;
+const triggers = { [GroupedBar.selectors.bar]: tooltip };
+
+// 선택한 날짜의 아래 글자를 굵게. Unovis는 눈금마다 글자 모양을 따로 못 줘서 그려진 뒤에 글자만 찾아 꾸민다.
+const box = ref<HTMLElement | null>(null);
+let observer: MutationObserver | null = null;
+const emphasize = () => {
+  const el = box.value;
+  if (!el || !selected.value) return;
+  const want = shortLabel(selected.value.day);
+  for (const t of el.querySelectorAll<SVGTextElement>("[data-slot=chart] .tick text")) {
+    const on = t.textContent?.trim() === want;
+    // 차트 컨테이너가 눈금 글자 색을 !important로 정해 둬서 같은 힘으로 덮어쓴다.
+    for (const [prop, value] of [["font-weight", "700"], ["fill", "var(--foreground)"], ["font-size", "13px"]] as const) {
+      if (on) t.style.setProperty(prop, value, "important");
+      else t.style.removeProperty(prop);
+    }
+  }
+};
+onMounted(() => {
+  observer = new MutationObserver(emphasize);
+  if (box.value) observer.observe(box.value, { childList: true, subtree: true });
+  nextTick(emphasize);
+});
+onBeforeUnmount(() => observer?.disconnect());
+watch([selIndex, () => props.rows], () => nextTick(emphasize));
 </script>
 
 <template>
@@ -41,19 +90,21 @@ const showEvery = computed(() => Math.ceil(props.rows.length / 8));
     <CardHeader>
       <CardTitle class="text-sm">일별 지출</CardTitle>
       <CardAction v-if="selected" class="flex items-baseline gap-2">
-        <span class="text-muted-foreground text-sm">{{ label(selected.day) }}</span>
+        <span class="text-muted-foreground text-sm">{{ longLabel(selected.day) }}</span>
         <span class="tabular text-lg font-semibold">{{ won(selected.amount) }}</span>
       </CardAction>
     </CardHeader>
     <CardContent>
-      <svg viewBox="0 0 560 175" class="w-full" role="img" aria-label="일별 지출 막대 그래프">
-        <g v-for="(b, i) in bars" :key="b.key" class="cursor-pointer" @click="picked = b.key">
-          <rect :x="b.slotX" y="0" :width="b.slot" :height="BASE + 8" fill="transparent" />
-          <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="4" :class="selected?.day === b.key ? 'fill-foreground' : 'fill-muted-foreground/25'" />
-          <text v-if="b.amount > 0 && (rows.length <= 14 || selected?.day === b.key)" :x="b.cx" :y="b.y - 5" text-anchor="middle" font-size="11" class="fill-foreground">{{ won(b.amount).replace('원', '') }}</text>
-          <text v-if="i === selIndex || (i % showEvery === 0 && Math.abs(i - selIndex) * 2 >= showEvery)" :x="b.cx" y="162" text-anchor="middle" :font-size="i === selIndex ? 12 : 11" :font-weight="i === selIndex ? 700 : 400" :class="i === selIndex ? 'fill-foreground' : 'fill-muted-foreground'">{{ b.label }}</text>
-        </g>
-      </svg>
+      <div ref="box">
+        <ChartContainer :config="config" class="aspect-auto h-[200px] w-full">
+          <VisXYContainer :data="data" :padding="{ top: 10, left: 4, right: 4 }" :y-domain="[0, undefined]">
+            <VisGroupedBar :x="x" :y="y" :color="color" :bar-padding="0.25" :rounded-corners="4" :bar-min-height="3" :events="events" />
+            <VisAxis type="x" :tick-values="xTicks" :tick-format="xFormat" :tick-line="false" :domain-line="false" :grid-line="false" />
+            <VisAxis type="y" :num-ticks="3" :tick-format="yFormat" :tick-line="false" :domain-line="false" :grid-line="true" />
+            <ChartTooltip :triggers="triggers" />
+          </VisXYContainer>
+        </ChartContainer>
+      </div>
     </CardContent>
   </Card>
 </template>
