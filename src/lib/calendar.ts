@@ -14,8 +14,9 @@ export const LAYERS: { id: LayerId; label: string; color: string }[] = [
   { id: "card", label: "카드대금", color: "var(--cal-card)" },
 ];
 
-/** 일정이 어느 층인지: 입금=수입, 알림 전용(info)=원리금, 제목에 '카드'가 있는 지출=카드대금, 나머지 지출=고정비용. */
-export function layerOfItem(item: Pick<PlanItem, "kind" | "title">): Exclude<LayerId, "spend"> {
+/** 일정이 어느 층인지: 일정에 `layer`가 있으면 그것, 없으면 입금=수입, 알림 전용(info)=원리금, 제목에 '카드'가 있는 지출=카드대금, 나머지 지출=고정비용. */
+export function layerOfItem(item: Pick<PlanItem, "kind" | "title" | "layer">): Exclude<LayerId, "spend"> {
+  if (item.layer) return item.layer;
   if (item.kind === "income") return "income";
   if (item.kind === "info") return "loan";
   return /카드/.test(item.title) ? "card" : "fixed";

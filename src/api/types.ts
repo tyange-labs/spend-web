@@ -36,6 +36,8 @@ export interface PlanItem {
   pay_to?: string | null;
   /** 출납 체크리스트에 올릴지(반드시 내야 하는 돈). 켜면 회차마다 승인을 모은다. */
   checklist?: boolean | null;
+  /** 캘린더에서 보일 층. 비우면 종류·제목으로 추정한다. 표시 전용(잔액 계산 무관). */
+  layer?: "income" | "loan" | "fixed" | "card" | null;
 }
 
 export interface CheckApproval {
