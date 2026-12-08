@@ -29,6 +29,9 @@
 - 누름 반응: `Button` 기본 클래스에 `tl-press`. 결제 내역에는 `ScrollTopButton`.
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
+## 파트너 권한·섹션 (`stores/sections.ts`)
+- API 키 역할 `partner`는 관리자가 MCP(`set_partner_section`)로 켠 섹션만 본다(`kpi`·`calendar`·`analysis`·`payments`·`checklist`·`history`). 화면은 로그인 직후 `GET /spend/sections`로 알아내 헤더 아이콘·블록을 숨기고, 라우터 가드(`router.ts`)가 못 보는 화면을 **볼 수 있는 첫 화면**(`landing`)으로 보낸다. 갈 곳이 없으면 `/no-access`. 돈 계획 저장은 파트너 불가(`can_edit_plan`). **로그인 확인은 `/spend/sections`**(옛 `/spend/limits`는 파트너에게 막힐 수 있음). 서버가 데이터 API도 막으므로 화면 숨김은 편의일 뿐이다. 서버가 먼저 배포돼야 한다.
+
 ## 분석 (`/analysis`)·대시보드 구성
 - 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.
 

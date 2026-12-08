@@ -9,7 +9,7 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/
 import type { DayRow } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 
-const props = defineProps<{ rows: DayRow[]; unit?: "day" | "week" }>();
+const props = defineProps<{ rows: DayRow[]; unit?: "day" | "week"; canOpen?: boolean }>();
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const longLabel = (day: string) => {
@@ -118,7 +118,7 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
       </div>
       <div v-if="!isWeek && selected && selected.amount > 0" class="mt-2 flex items-center justify-between gap-3 border-t pt-3">
         <span class="text-muted-foreground text-sm">{{ longLabel(selected.day) }}</span>
-        <Button variant="outline" size="sm" class="h-8 gap-0.5 text-xs" @click="emit('open', selected.day)">결제 내역 보기<ChevronRight class="size-3.5" /></Button>
+        <Button v-if="props.canOpen !== false" variant="outline" size="sm" class="h-8 gap-0.5 text-xs" @click="emit('open', selected.day)">결제 내역 보기<ChevronRight class="size-3.5" /></Button>
       </div>
     </CardContent>
   </Card>

@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { request, setToken, setUnauthorizedHandler, USE_MOCK } from "@/api/client";
 import type { LoginResponse } from "@/api/types";
+import { useSections } from "@/stores/sections";
 
 const KEY = "spend.token";
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -25,7 +26,7 @@ export const useAuth = defineStore("auth", () => {
   async function loginWithKey(key: string) {
     setToken(key);
     try {
-      await request("/spend/limits");
+      await request("/spend/sections");
     } catch (e) {
       setToken(null);
       throw e;
@@ -40,6 +41,7 @@ export const useAuth = defineStore("auth", () => {
     role.value = "";
     setToken(null);
     write(null);
+    useSections().reset();
   }
 
   setUnauthorizedHandler(logout);

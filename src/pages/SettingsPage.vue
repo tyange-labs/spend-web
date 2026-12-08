@@ -7,15 +7,18 @@ import type { AuditEntry } from "@/api/types";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useSections } from "@/stores/sections";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const router = useRouter();
+const sec = useSections();
 const rows = ref<AuditEntry[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
 onMounted(async () => {
+  if (!sec.visible("history")) { loading.value = false; return; }
   try {
     rows.value = await getAudit(100);
   } catch (e) {
@@ -36,7 +39,7 @@ onMounted(async () => {
     </header>
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <button type="button" class="w-full text-left" @click="router.push({ name: 'plan' })">
+      <button v-if="sec.canEditPlan" type="button" class="w-full text-left" @click="router.push({ name: 'plan' })">
         <Card class="hover:bg-muted/40 shadow-xs transition-colors">
           <CardContent class="flex items-center justify-between gap-3">
             <div>
@@ -48,7 +51,7 @@ onMounted(async () => {
         </Card>
       </button>
 
-      <Card class="shadow-xs">
+      <Card v-if="sec.visible('history')" class="shadow-xs">
         <CardHeader>
           <CardTitle class="text-sm">변경 기록</CardTitle>
           <CardDescription>누가 언제 무엇을 바꿨는지 최근 100건까지 보여요. 금액 같은 값은 기록에 남기지 않아요.</CardDescription>
