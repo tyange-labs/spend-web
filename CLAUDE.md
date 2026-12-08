@@ -29,6 +29,9 @@
 - 누름 반응: `Button` 기본 클래스에 `tl-press`. 결제 내역에는 `ScrollTopButton`.
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
+## 분석 (`/analysis`)·대시보드 구성
+- 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.
+
 ## 소비 캘린더 (`/calendar`)
 - 날짜 계산은 **date-fns**(`src/lib/calendar.ts`: 월 격자·달 이동), 그리기는 `CalendarPage.vue`가 직접 한다(캘린더 라이브러리 없음). 항목은 일정(`occurrences`, 반복 펼침) + 날짜별 지출 합 한 건.
 - 층(지출·수입·원리금·고정비용·카드대금)은 서버 필드가 아니라 **일정 종류·제목으로 추정**한다: 입금=수입, `info`=원리금, 제목에 '카드'가 든 지출=카드대금, 나머지 지출=고정비용(`layerOfItem`). 정확히 나누려면 서버 `PlanItem`에 층 필드를 더한다. 켜고 끈 상태는 `localStorage('calendar-layers')`.

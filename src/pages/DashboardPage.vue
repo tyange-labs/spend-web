@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, CalendarDays, ListChecks, CreditCard, List, LogOut, Moon, Settings, Sun, Target, Wallet } from "@lucide/vue";
+import { CalendarClock, ChartColumn, ListChecks, CreditCard, List, LogOut, Moon, Settings, Sun, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
-import DailyBars from "@/components/dashboard/DailyBars.vue";
+import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -25,8 +24,6 @@ const toggleDark = useToggle(isDark);
 onMounted(d.load);
 // 첫 화면에 필요한 것이 모두 오면(또는 에러가 나면) 참이 되고 그대로 유지된다. 그 전에는 화면 전체를 뼈대 하나로 덮는다.
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
-// 일별 차트의 "결제 내역 보기" 버튼: 그날 영역으로 간다.
-const goPayments = (day: string) => router.push({ name: "payments", query: { day } });
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 // 계산의 출발점을 보여 준다: 언제 센 얼마에서 시작하는지. 기준 시각이 없으면 기간 시작 금액으로 계산 중이라고 알린다.
@@ -62,9 +59,9 @@ const lowSub = computed(() => {
           <span class="text-sm font-semibold">돈 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
+          <Button variant="ghost" size="icon" aria-label="분석" @click="router.push({ name: 'analysis' })"><ChartColumn class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="출납 체크리스트" @click="router.push({ name: 'checklist' })"><ListChecks class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="소비 캘린더" @click="router.push({ name: 'calendar' })"><CalendarDays class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
@@ -110,10 +107,7 @@ const lowSub = computed(() => {
               </section>
             </Reveal>
 
-            <section class="grid gap-4 xl:grid-cols-5">
-              <Reveal :index="2" class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @open="goPayments" /></Reveal>
-              <Reveal :index="3" class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></Reveal>
-            </section>
+            <Reveal :index="2"><SpendCalendar /></Reveal>
           </template>
         </div>
       </CrossfadeSwap>
