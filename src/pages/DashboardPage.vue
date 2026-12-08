@@ -91,7 +91,7 @@ const lowSub = computed(() => {
 
         <section class="grid gap-4 xl:grid-cols-5">
           <div class="xl:col-span-3"><DailyBars :rows="d.days.value" /></div>
-          <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></div>
+          <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" /></div>
         </section>
 
         <section class="grid gap-4 xl:grid-cols-5">
