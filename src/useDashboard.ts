@@ -44,7 +44,6 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const week = computed(() => weekTotal(spends.value, weekStartOf(now())));
   /** 기간 안의 결제 전부(최신순) */
   const payments = computed(() => [...inRange.value].sort((a, b) => b.spent_at.localeCompare(a.spent_at)));
-  const recent = computed(() => payments.value.slice(0, 8));
   const series = computed(() => (plan.value ? balanceSeries(plan.value, inRange.value, period.value, today.value) : []));
   /** 기간 끝의 예상 잔액 */
   const endBalance = computed(() => (series.value.length ? series.value[series.value.length - 1]!.balance : null));
@@ -64,5 +63,5 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, period, load, used, categories, days, weeks, chartRows, unit, todaySpent, week, payments, recent, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, period, load, used, categories, days, weeks, chartRows, unit, todaySpent, week, payments, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
 }

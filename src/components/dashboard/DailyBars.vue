@@ -28,14 +28,8 @@ const shortLabel = (day: string) => {
   return `${Number(m)}/${Number(d)}`;
 };
 
-// 눌러서 고른 날. 처음엔 가장 최근 날(오늘)을 보여 준다.
-const picked = ref<string | null>(null);
-watch(() => props.unit, () => { picked.value = null; });
-watch(() => props.rows, () => { if (picked.value && !props.rows.some((r) => r.day === picked.value)) picked.value = null; });
-const selIndex = computed(() => {
-  const i = props.rows.findIndex((r) => r.day === picked.value);
-  return i >= 0 ? i : props.rows.length - 1;
-});
+// 가장 최근 날(오늘) 막대와 날짜 글자를 진하게 둔다. 막대를 누르면 그날의 결제 내역으로 이동한다.
+const selIndex = computed(() => props.rows.length - 1);
 const selected = computed(() => props.rows[selIndex.value] ?? null);
 
 type Datum = { i: number; day: string; amount: number };
@@ -64,7 +58,10 @@ const color = computed(() => {
 const xFormat = (tick: number | Date) => shortLabel(props.rows[Math.round(Number(tick))]?.day ?? "");
 const yFormat = (tick: number | Date) => { const n = Number(tick); return n === 0 ? "0" : n >= 10000 ? `${n / 10000}만` : `${n / 1000}천`; };
 
-const select = (d: Datum) => { picked.value = d.day; };
+const emit = defineEmits<{ pick: [day: string] }>();
+// 결제가 없는 날은 이동할 곳이 없으니 누르지 않는다.
+// 일별↔주별 전환 직후 잠깐 남아 있는 이전 막대를 누르면 지금 보는 단위에 없는 값이라 무시한다.
+const select = (d: Datum) => { if (d.amount > 0 && props.rows.some((r) => r.day === d.day)) emit("pick", d.day); };
 const events = { [GroupedBar.selectors.bar]: { click: select } };
 const tooltip = (d: Datum) =>
   `<div class="bg-background text-foreground border rounded-lg px-2.5 py-1.5 text-xs shadow-md"><div class="text-muted-foreground">${tipLabel(d.day)}</div><div class="font-semibold tabular-nums">${won(d.amount)}</div></div>`;

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, CreditCard, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
+import { CalendarClock, CreditCard, List, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
-import RecentTable from "@/components/dashboard/RecentTable.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +20,8 @@ const isDark = useDark();
 const toggleDark = useToggle(isDark);
 
 onMounted(d.load);
+// 막대를 누르면 그날(주별이면 그 주)의 결제 내역으로 간다.
+const goPayments = (day: string) => router.push({ name: "payments", query: d.unit.value === "week" ? { week: day } : { day } });
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 // 계산의 출발점을 보여 준다: 언제 센 얼마에서 시작하는지. 기준 시각이 없으면 기간 시작 금액으로 계산 중이라고 알린다.
@@ -56,6 +57,7 @@ const lowSub = computed(() => {
           <span class="text-sm font-semibold">소비 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
+          <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings2 class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
@@ -100,11 +102,10 @@ const lowSub = computed(() => {
         </section>
 
         <section class="grid gap-4 xl:grid-cols-5">
-          <div class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" /></div>
+          <div class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @pick="goPayments" /></div>
           <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></div>
         </section>
 
-        <RecentTable :rows="d.recent.value" @more="router.push({ name: 'payments' })" />
       </template>
     </main>
   </div>

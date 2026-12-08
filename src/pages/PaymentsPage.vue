@@ -1,19 +1,44 @@
 <script setup lang="ts">
 import { ArrowLeft, Search } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryTotals, filterPayments, groupByDay } from "@/lib/aggregate";
+import { addDays } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { useDashboard } from "@/useDashboard";
 
 const router = useRouter();
+const route = useRoute();
 const d = useDashboard();
-onMounted(d.load);
+const target = ref<string | null>(null);
+const focusDay = ref<string | null>(null);
+
+// ?day=YYYY-MM-DD 이면 그날로, ?week=월요일 이면 그 주에서 가장 최근 결제가 있는 날로 간다.
+function resolveTarget(): string | null {
+  const day = route.query.day, week = route.query.week;
+  if (typeof day === "string") return groups.value.some((g) => g.day === day) ? day : null;
+  if (typeof week === "string") {
+    const end = addDays(week, 6);
+    return groups.value.find((g) => g.day >= week && g.day <= end)?.day ?? null; // groups는 최신순
+  }
+  return null;
+}
+
+onMounted(async () => {
+  await d.load();
+  await nextTick();
+  target.value = resolveTarget();
+  if (!target.value) return;
+  focusDay.value = target.value;
+  await nextTick();
+  document.getElementById(`day-${target.value}`)?.scrollIntoView({ block: "start" });
+  setTimeout(() => { focusDay.value = null; }, 2500);
+});
 
 const query = ref("");
 const category = ref<string | null>(null);
@@ -65,7 +90,7 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
 
         <p v-if="groups.length === 0" class="text-muted-foreground py-10 text-center text-sm">조건에 맞는 결제가 없어요.</p>
 
-        <Card v-for="g in groups" :key="g.day" class="gap-0 py-0 shadow-xs">
+        <Card v-for="g in groups" :key="g.day" :id="`day-${g.day}`" :class="['scroll-mt-16 gap-0 py-0 shadow-xs transition-shadow', focusDay === g.day && 'ring-foreground/40 ring-2']">
           <div class="bg-muted/40 flex items-baseline justify-between rounded-t-xl px-5 py-2.5 text-sm">
             <span class="font-medium">{{ dayLabel(g.day) }}</span>
             <span class="tabular text-muted-foreground text-xs">{{ won(g.total) }}</span>
