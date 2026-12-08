@@ -10,9 +10,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
+import { useSections } from "@/stores/sections";
 import { useDashboard } from "@/useDashboard";
 
 const router = useRouter();
+const sec = useSections();
 const d = useDashboard();
 onMounted(d.load);
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
@@ -50,7 +52,7 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
           </section>
         </template>
         <section v-if="!d.error.value" class="grid gap-4 xl:grid-cols-5">
-          <Reveal :index="0" class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @open="goPayments" /></Reveal>
+          <Reveal :index="0" class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @open="goPayments" :can-open="sec.visible('payments')" /></Reveal>
           <Reveal :index="1" class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></Reveal>
         </section>
       </CrossfadeSwap>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuth } from "@/stores/auth";
+import { useSections } from "@/stores/sections";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -13,12 +14,24 @@ export const router = createRouter({
     { path: "/analysis", name: "analysis", component: () => import("@/pages/AnalysisPage.vue") },
     { path: "/settings", name: "settings", component: () => import("@/pages/SettingsPage.vue") },
     { path: "/plan", name: "plan", component: () => import("@/pages/PlanPage.vue") },
+    { path: "/no-access", name: "no-access", component: () => import("@/pages/NoAccessPage.vue") },
     { path: "/login", name: "login", component: () => import("@/pages/LoginPage.vue"), meta: { public: true } },
   ],
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuth();
   if (!to.meta.public && !auth.loggedIn) return { name: "login", query: { next: to.fullPath } };
-  if (to.name === "login" && auth.loggedIn) return { name: "dashboard" };
+  if (to.name === "login") return auth.loggedIn ? { name: "dashboard" } : undefined;
+  if (to.meta.public || !auth.loggedIn) return;
+  // 로그인한 뒤에는 이 키로 볼 수 있는 섹션을 알아야 어느 화면이든 열 수 있다. 관리자가 끈 화면은 볼 수 있는 첫 화면으로 보낸다.
+  const sections = useSections();
+  if (!sections.loaded) {
+    try { await sections.load(); } catch { return; /* 서버가 안 받으면 화면이 오류를 보여 준다 */ }
+  }
+  if (to.name === "no-access") return;
+  const name = String(to.name ?? "");
+  if (sections.canOpen(name)) return;
+  const next = sections.landing();
+  return next && next !== name ? { name: next } : { name: "no-access" };
 });

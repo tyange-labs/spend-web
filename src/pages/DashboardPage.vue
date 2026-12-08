@@ -13,10 +13,12 @@ import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
 import { won } from "@/lib/format";
 import { useAuth } from "@/stores/auth";
+import { useSections } from "@/stores/sections";
 import { useDashboard } from "@/useDashboard";
 
 const d = useDashboard();
 const auth = useAuth();
+const sec = useSections();
 const router = useRouter();
 const isDark = useDark();
 const toggleDark = useToggle(isDark);
@@ -59,10 +61,10 @@ const lowSub = computed(() => {
           <span class="text-sm font-semibold">돈 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="분석" @click="router.push({ name: 'analysis' })"><ChartColumn class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="출납 체크리스트" @click="router.push({ name: 'checklist' })"><ListChecks class="size-4" /></Button>
-                    <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings class="size-4" /></Button>
+          <Button v-if="sec.visible('analysis')" variant="ghost" size="icon" aria-label="분석" @click="router.push({ name: 'analysis' })"><ChartColumn class="size-4" /></Button>
+          <Button v-if="sec.visible('checklist')" variant="ghost" size="icon" aria-label="출납 체크리스트" @click="router.push({ name: 'checklist' })"><ListChecks class="size-4" /></Button>
+                    <Button v-if="sec.visible('payments')" variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
+          <Button v-if="sec.canOpen('settings')" variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
         </div>
@@ -86,12 +88,12 @@ const lowSub = computed(() => {
           <Reveal v-if="!d.error.value && !d.plan.value" :index="1">
             <div class="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm">
               <span>아직 돈 계획이 없어요. 보는 기간과 그 기간 시작 때 가진 돈을 넣으면 "남은 돈"이 보여요.</span>
-              <Button size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
+              <Button v-if="sec.canEditPlan" size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
             </div>
           </Reveal>
 
           <template v-else-if="!d.error.value">
-            <Reveal :index="1">
+            <Reveal v-if="sec.visible('kpi')" :index="1">
               <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'" />
                 <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요" />
@@ -107,7 +109,7 @@ const lowSub = computed(() => {
               </section>
             </Reveal>
 
-            <Reveal :index="2"><SpendCalendar /></Reveal>
+            <Reveal v-if="sec.visible('calendar')" :index="2"><SpendCalendar /></Reveal>
           </template>
         </div>
       </CrossfadeSwap>
