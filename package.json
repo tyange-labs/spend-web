@@ -12,11 +12,13 @@
   "dependencies": {
     "@lucide/vue": "^1.88.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tyange-labs/design-system": "github:tyange-labs/design-system",
     "@unovis/ts": "^1.8.1",
     "@unovis/vue": "^1.8.1",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "motion-v": "^2.13.0",
     "pinia": "^4.1.0",
     "reka-ui": "^2.12.0",
     "tailwind-merge": "^3.7.3",

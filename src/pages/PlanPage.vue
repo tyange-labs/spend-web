@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import PlanSkeleton from "@/components/skeletons/PlanSkeleton.vue";
+import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
+import Reveal from "@/ux/vue/Reveal.vue";
 import { Switch } from "@/components/ui/switch";
 import { balanceSeries, targetGap } from "@/lib/aggregate";
 import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
@@ -118,8 +120,10 @@ async function save() {
     </header>
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <Skeleton v-if="loading" class="h-72 rounded-xl" />
-      <template v-else>
+      <CrossfadeSwap :loading="loading">
+        <template #skeleton><PlanSkeleton /></template>
+        <div class="space-y-4">
+        <Reveal :index="0">
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">기본 금액</CardTitle>
@@ -142,7 +146,9 @@ async function save() {
             </div>
           </CardContent>
         </Card>
+        </Reveal>
 
+        <Reveal :index="1">
         <Card class="shadow-xs">
           <CardHeader>
             <CardTitle class="text-sm">일정</CardTitle>
@@ -166,6 +172,7 @@ async function save() {
             <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />수입/지출 추가</Button>
           </CardContent>
         </Card>
+        </Reveal>
 
         <div class="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
           <div class="text-sm"><span class="text-muted-foreground">기간 끝 예상 잔액 (미리보기)</span><div class="tabular text-lg font-semibold">{{ preview === null ? "—" : won(preview) }}</div><div v-if="previewGap" :class="['text-xs', previewGap.reached ? 'text-success' : 'text-destructive']">{{ previewGap.reached ? `목표보다 ${won(previewGap.diff)} 많아요` : `목표까지 ${won(-previewGap.diff)} 부족해요` }}</div></div>
@@ -174,7 +181,8 @@ async function save() {
             <Button :disabled="saving || !!problem" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
           </div>
         </div>
-      </template>
+        </div>
+      </CrossfadeSwap>
     </main>
   </div>
 </template>

@@ -7,7 +7,8 @@ import type { AuditEntry } from "@/api/types";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
+import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const router = useRouter();
 const rows = ref<AuditEntry[]>([]);
@@ -53,9 +54,11 @@ onMounted(async () => {
           <CardDescription>누가 언제 무엇을 바꿨는지 최근 100건까지 보여요. 금액 같은 값은 기록에 남기지 않아요.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Skeleton v-if="loading" class="h-40 rounded-lg" />
-          <p v-else-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
-          <AuditList v-else :rows="rows" />
+          <CrossfadeSwap :loading="loading">
+            <template #skeleton><SkeletonRows :count="3" row-height="4.5rem" /></template>
+            <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
+            <AuditList v-else :rows="rows" />
+          </CrossfadeSwap>
         </CardContent>
       </Card>
     </main>

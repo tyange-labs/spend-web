@@ -20,3 +20,12 @@
 ## 차트 (Unovis)
 - 차트는 **Unovis**(`@unovis/ts`·`@unovis/vue`)를 shadcn-vue `chart` 부품(`src/components/ui/chart/`, `bun x --bun shadcn-vue@latest add chart`)으로 쓴다. CLI가 만든 `from "cn"`은 `@/lib/utils`로 바꾸고 `bun remove cn` 한다(이전 컴포넌트와 같은 함정).
 - 일별 지출은 `src/components/dashboard/DailyBars.vue`. 막대 클릭으로 날을 고르고(`events`), 툴팁은 `triggers`. **막대 색 함수는 선택이 바뀔 때 새 함수여야 다시 칠해진다**(computed로 만든다). 눈금 글자는 컨테이너가 `!important`로 색을 정해서, 선택한 날짜 강조는 그려진 뒤 `style.setProperty(..., "important")`로 덮어쓴다.
+
+## 모션·로딩 (design-system)
+- 디자인 시스템 `tyange-labs/design-system`(git 의존성, 커밋 `c311be8`)의 `tokens.css`·`dark.css`·`motion.css`를 `src/assets/index.css`에서 임포트한다. `motion.css`는 **`layer(components)`** 로 넣는다(shadcn의 `transition-*` 유틸리티가 그대로 이기게). 뼈대 색은 이 앱의 중립 회색에 맞게 `index.css` 맨 아래에서 `--tl-skeleton-*`를 덮어쓴다.
+- 레시피(`recipes/`)에서 쓰는 것만 `src/ux/`로 복사했다: `core/motion.ts`, `vue/{CrossfadeSwap,Reveal,SkeletonRows,ScrollTopButton,useBooted}`. 새 패턴이 필요하면 원본 `docs/ux-patterns.md`부터 읽고 같은 방식으로 복사한다.
+- **함정: 레시피의 `m.*`는 앱 최상단에 `LazyMotion`이 있어야 움직인다**(없으면 `initial`에서 멈춰 내용이 영원히 투명하다). `App.vue`가 `LazyMotion`(기능은 `src/ux/motionFeatures.ts`에서 따로 내려받음) + `MotionConfig reduced-motion="user"`로 감싼다.
+- 첫 로딩: 페이지마다 `useBooted`로 "첫 화면이 모두 왔는가"를 래치하고, 전체 뼈대(`src/components/skeletons/`) ↔ 내용을 `CrossfadeSwap` 한 번으로 바꾼다. 블록은 `Reveal :index`로 **위치만** 차례로 떠오른다(불투명도는 교차 페이드만 움직인다). 뼈대는 실제 카드 겉모양을 그대로 두고 안쪽만 `.tl-skeleton`.
+- 누름 반응: `Button` 기본 클래스에 `tl-press`. 결제 내역에는 `ScrollTopButton`.
+- 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
+

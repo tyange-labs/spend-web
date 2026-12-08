@@ -6,7 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import PaymentsSkeleton from "@/components/skeletons/PaymentsSkeleton.vue";
+import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
+import Reveal from "@/ux/vue/Reveal.vue";
+import ScrollTopButton from "@/ux/vue/ScrollTopButton.vue";
+import { useBooted } from "@/ux/vue/useBooted";
 import { categoryTotals, filterPayments, groupByDay } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 import { useDashboard } from "@/useDashboard";
@@ -14,6 +18,7 @@ import { useDashboard } from "@/useDashboard";
 const router = useRouter();
 const route = useRoute();
 const d = useDashboard();
+const booted = useBooted(() => !d.loading.value || !!d.error.value);
 const target = ref<string | null>(null);
 const focusDay = ref<string | null>(null);
 
@@ -68,8 +73,10 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
         <Button variant="outline" size="sm" class="ml-3" @click="d.load()">다시 시도</Button>
       </div>
 
-      <Skeleton v-if="d.loading.value" class="h-64 rounded-xl" />
-      <template v-else-if="!d.error.value">
+      <CrossfadeSwap :loading="!booted">
+        <template #skeleton><PaymentsSkeleton /></template>
+        <div v-if="!d.error.value" class="space-y-4">
+        <Reveal :index="0" class="space-y-4">
         <div class="relative">
           <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input v-model="query" type="search" placeholder="가맹점 검색" aria-label="가맹점 검색" class="pl-9" />
@@ -82,9 +89,12 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
 
         <p class="text-muted-foreground text-sm">{{ shown.length }}건 · 합계 <span class="text-foreground tabular font-medium">{{ won(sum) }}</span></p>
 
+        </Reveal>
+
         <p v-if="groups.length === 0" class="text-muted-foreground py-10 text-center text-sm">조건에 맞는 결제가 없어요.</p>
 
-        <Card v-for="g in groups" :key="g.day" :id="`day-${g.day}`" :class="['scroll-mt-16 gap-0 py-0 shadow-xs transition-shadow', focusDay === g.day && 'ring-foreground/40 ring-2']">
+        <Reveal v-for="(g, i) in groups" :key="g.day" :index="i + 1">
+        <Card :id="`day-${g.day}`" :class="['scroll-mt-20 gap-0 py-0 shadow-xs transition-shadow', focusDay === g.day && 'ring-foreground/40 ring-2']">
           <div class="bg-muted/40 flex items-baseline justify-between rounded-t-xl px-5 py-2.5 text-sm">
             <span class="font-medium">{{ dayLabel(g.day) }}</span>
             <span class="tabular text-muted-foreground text-xs">{{ won(g.total) }}</span>
@@ -103,7 +113,10 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
             </div>
           </CardContent>
         </Card>
-      </template>
+        </Reveal>
+        </div>
+      </CrossfadeSwap>
+      <ScrollTopButton bottom="1.5rem" />
     </main>
   </div>
 </template>
