@@ -116,3 +116,19 @@ input[type="date"]::-webkit-date-and-time-value {
   --tl-skeleton-base: #2e2e33;
   --tl-skeleton-highlight: #3b3b41;
 }
+
+/* 소비 캘린더 층 색(라이트·다크 모두 배경 위에서 읽히게 따로 정한다) */
+:root {
+  --cal-spend: #dc2626;
+  --cal-income: #059669;
+  --cal-loan: #4f46e5;
+  --cal-fixed: #d97706;
+  --cal-card: #0284c7;
+}
+.dark {
+  --cal-spend: #f87171;
+  --cal-income: #34d399;
+  --cal-loan: #818cf8;
+  --cal-fixed: #fbbf24;
+  --cal-card: #38bdf8;
+}

@@ -29,6 +29,11 @@
 - 누름 반응: `Button` 기본 클래스에 `tl-press`. 결제 내역에는 `ScrollTopButton`.
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
+## 소비 캘린더 (`/calendar`)
+- 날짜 계산은 **date-fns**(`src/lib/calendar.ts`: 월 격자·달 이동), 그리기는 `CalendarPage.vue`가 직접 한다(캘린더 라이브러리 없음). 항목은 일정(`occurrences`, 반복 펼침) + 날짜별 지출 합 한 건.
+- 층(지출·수입·원리금·고정비용·카드대금)은 서버 필드가 아니라 **일정 종류·제목으로 추정**한다: 입금=수입, `info`=원리금, 제목에 '카드'가 든 지출=카드대금, 나머지 지출=고정비용(`layerOfItem`). 정확히 나누려면 서버 `PlanItem`에 층 필드를 더한다. 켜고 끈 상태는 `localStorage('calendar-layers')`.
+- 출금일의 영업일 밀림은 서버(holiday-kr)만 안다. 화면은 일정에 적은 날짜로 보여 주고 안내 문구를 둔다. 색은 `index.css`의 `--cal-*`(라이트·다크 별도).
+
 ## 주소 (2026-12-08 변경)
 - 서비스 주소는 **`https://money.tyange.com`**(범용 이름으로 변경). 사용자가 DNS 레코드 이름을 `spend` → `money`로 바꿔서 **옛 `spend.tyange.com`은 더 이상 열리지 않는다**(이동 설정 없음). 서버의 옛 nginx 사이트와 인증서는 2026-12-08에 정리했다(설정 백업은 서버 `/home/ubuntu/spend.tyange.com.nginx.bak-*`). 서버 폴더 `/home/ubuntu/spend-web`, 저장소 이름 `spend-web`, API 경로 `/spend`(단축어가 씀)는 그대로다.
 - nginx 설정 사본: `deploy/nginx-money.tyange.com.conf`(인증서는 `certbot certonly --nginx -d money.tyange.com`). 서버 CORS(tyange-cms-api `main.rs`)에는 `money.tyange.com`과 옛 주소가 모두 들어 있다.
