@@ -30,6 +30,6 @@
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
 ## 주소 (2026-12-08 변경)
-- 서비스 주소는 **`https://money.tyange.com`**(범용 이름으로 변경). 사용자가 DNS 레코드 이름을 `spend` → `money`로 바꿔서 **옛 `spend.tyange.com`은 더 이상 열리지 않는다**(이동 설정 없음). 서버에는 옛 nginx 사이트(`spend.tyange.com`)와 인증서가 아직 남아 있다(정리 대상). 서버 폴더 `/home/ubuntu/spend-web`, 저장소 이름 `spend-web`, API 경로 `/spend`(단축어가 씀)는 그대로다.
+- 서비스 주소는 **`https://money.tyange.com`**(범용 이름으로 변경). 사용자가 DNS 레코드 이름을 `spend` → `money`로 바꿔서 **옛 `spend.tyange.com`은 더 이상 열리지 않는다**(이동 설정 없음). 서버의 옛 nginx 사이트와 인증서는 2026-12-08에 정리했다(설정 백업은 서버 `/home/ubuntu/spend.tyange.com.nginx.bak-*`). 서버 폴더 `/home/ubuntu/spend-web`, 저장소 이름 `spend-web`, API 경로 `/spend`(단축어가 씀)는 그대로다.
 - nginx 설정 사본: `deploy/nginx-money.tyange.com.conf`(인증서는 `certbot certonly --nginx -d money.tyange.com`). 서버 CORS(tyange-cms-api `main.rs`)에는 `money.tyange.com`과 옛 주소가 모두 들어 있다.
 - 브라우저는 주소별로 저장 공간이 달라 주소를 옮기면 **API 키로 다시 로그인**해야 한다.
