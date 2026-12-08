@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, CreditCard, List, LogOut, Moon, Settings2, Sun, Target, Wallet } from "@lucide/vue";
+import { CalendarClock, CreditCard, List, LogOut, Moon, Settings, Sun, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
@@ -58,7 +58,7 @@ const lowSub = computed(() => {
         </div>
         <div class="flex items-center gap-2">
           <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings2 class="size-4" /></Button>
+          <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
         </div>
