@@ -6,6 +6,7 @@ import { toast } from "vue-sonner";
 import { getPlan, putPlan } from "@/api/spend";
 import type { Plan } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import HeaderTools from "@/components/HeaderTools.vue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,9 +122,12 @@ async function save() {
 <template>
   <div class="min-h-screen">
     <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-2">
         <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'settings' })"><ArrowLeft class="size-4" /></Button>
         <h1 class="text-sm font-semibold">돈 계획</h1>
+        </div>
+        <HeaderTools />
       </div>
     </header>
 

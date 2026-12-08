@@ -6,6 +6,7 @@ import { getAudit } from "@/api/spend";
 import type { AuditEntry } from "@/api/types";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import { Button } from "@/components/ui/button";
+import HeaderTools from "@/components/HeaderTools.vue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSections } from "@/stores/sections";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -32,9 +33,12 @@ onMounted(async () => {
 <template>
   <div class="min-h-screen">
     <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6">
-        <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
+      <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-2">
+        <Button v-if="sec.canOpen('dashboard')" variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
         <h1 class="text-sm font-semibold">설정</h1>
+        </div>
+        <HeaderTools />
       </div>
     </header>
 

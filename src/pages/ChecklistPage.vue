@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSections } from "@/stores/sections";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Circle, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { useRouter } from "vue-router";
@@ -6,6 +7,7 @@ import { toast } from "vue-sonner";
 import { getChecklist, setApproval } from "@/api/spend";
 import type { CheckItem, Checklist } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import HeaderTools from "@/components/HeaderTools.vue";
 import { Card, CardContent } from "@/components/ui/card";
 import { dayLabel, monthTitle, shiftMonth } from "@/lib/calendar";
 import { monthRange, stateOf, summarize } from "@/lib/checklist";
@@ -14,6 +16,7 @@ import { won } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const router = useRouter();
+const sec = useSections();
 const pad = (n: number) => String(n).padStart(2, "0");
 const t = kstDate(new Date());
 const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
@@ -61,18 +64,20 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
     <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
       <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
+          <Button v-if="sec.canOpen('dashboard')" variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
           <h1 class="text-sm font-semibold">출납 체크리스트</h1>
         </div>
-        <div class="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="이전 달" @click="go(-1)"><ChevronLeft class="size-4" /></Button>
-          <span class="tabular min-w-24 text-center text-sm font-medium">{{ monthTitle(month) }}</span>
-          <Button variant="ghost" size="icon" aria-label="다음 달" @click="go(1)"><ChevronRight class="size-4" /></Button>
-        </div>
+        <HeaderTools />
       </div>
     </header>
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
+      <div class="flex items-center justify-center gap-1">
+        <Button variant="ghost" size="icon" aria-label="이전 달" @click="go(-1)"><ChevronLeft class="size-4" /></Button>
+        <span class="tabular min-w-28 text-center text-sm font-medium">{{ monthTitle(month) }}</span>
+        <Button variant="ghost" size="icon" aria-label="다음 달" @click="go(1)"><ChevronRight class="size-4" /></Button>
+      </div>
+
       <div v-if="error" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
         불러오지 못했어요: {{ error }}
         <Button variant="outline" size="sm" class="ml-3" @click="load()">다시 시도</Button>
