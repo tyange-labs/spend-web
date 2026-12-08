@@ -26,6 +26,8 @@ export function categoryTotals(spends: Spend[]): CategoryTotal[] {
     const cur = sums.get(s.category) ?? { used: 0, count: 0 };
     sums.set(s.category, { used: cur.used + s.amount, count: cur.count + 1 });
   }
+  // 취소(음수)가 상쇄해 순지출이 0 이하가 된 카테고리는 도넛에 그릴 수 없으니 뺀다.
+  for (const [category, v] of sums) if (v.used <= 0) sums.delete(category);
   const all = [...sums.values()].reduce((n, v) => n + v.used, 0);
   return [...sums.entries()]
     .map(([category, v]) => ({ category, used: v.used, count: v.count, share: all > 0 ? Math.round((v.used / all) * 100) : 0 }))

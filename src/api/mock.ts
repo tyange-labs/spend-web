@@ -24,6 +24,9 @@ export function mockSpends(now: Date): Spend[] {
       out.push({ spend_id: id++, spent_at: `${day}T${hh}:${String((i * 7 + k * 13) % 60).padStart(2, "0")}:00+09:00`, merchant, amount: base + ((i * 131 + k * 17) % 5) * 100, card: "체크카드", category });
     }
   }
+  // 취소 표시를 눈으로 확인하려고 가장 최근 결제 하나를 취소한 기록을 넣는다.
+  const last = out[out.length - 1];
+  if (last) out.push({ ...last, spend_id: id++, spent_at: last.spent_at.replace(/T\d\d:/, "T20:"), amount: -last.amount });
   return out.reverse();
 }
 

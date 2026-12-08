@@ -244,3 +244,19 @@ describe("결제 내역 거르기·묶기", () => {
     expect(groupByDay([])).toEqual([]);
   });
 });
+
+describe("취소(음수) 결제", () => {
+  const sp = (id: number, day: string, category: string, amount: number): Spend => ({ spend_id: id, spent_at: `${day}T12:00:00+09:00`, merchant: "m", amount, card: "", category });
+  it("카테고리 순지출이 0 이하가 되면 도넛 목록에서 뺀다", () => {
+    const rows = categoryTotals([sp(1, "2026-12-07", "커피", 3000), sp(2, "2026-12-07", "커피", -3000), sp(3, "2026-12-07", "편의점", 2000), sp(4, "2026-12-07", "의료", -500)]);
+    expect(rows.map((r) => r.category)).toEqual(["편의점"]);
+    expect(rows[0]!.share).toBe(100);
+  });
+  it("취소는 하루·한 주·잔액 합계에서 빠진다", () => {
+    const s = [sp(1, "2026-12-07", "커피", 3000), sp(2, "2026-12-07", "커피", -1000)];
+    expect(dayTotal(s, "2026-12-07")).toBe(2000);
+    const plan = { cycle_start_day: 10, allowance_target: 0, kept: 10000, holding: 0, items: [], period_start: "2026-12-01", period_end: "2026-12-31" } as Plan;
+    const series = balanceSeries(plan, s, customPeriod("2026-12-01", "2026-12-31"), "2026-12-07");
+    expect(series.find((b) => b.day === "2026-12-07")!.balance).toBe(8000); // 10,000 − 3,000 + 1,000
+  });
+});

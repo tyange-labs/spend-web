@@ -106,10 +106,11 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
                 <div class="text-sm font-medium break-words">{{ r.merchant }}</div>
                 <div class="mt-1 flex flex-wrap items-center gap-1.5">
                   <Badge variant="outline" class="font-normal">{{ r.category }}</Badge>
+                  <Badge v-if="r.amount < 0" variant="secondary" class="font-normal">취소</Badge>
                   <span v-if="r.card" class="text-muted-foreground text-xs">{{ r.card }}</span>
                 </div>
               </div>
-              <span class="tabular shrink-0 text-sm font-medium">{{ r.amount.toLocaleString() }}원</span>
+              <span :class="['tabular shrink-0 text-sm font-medium', r.amount < 0 && 'text-success']">{{ r.amount.toLocaleString() }}원</span>
             </div>
           </CardContent>
         </Card>

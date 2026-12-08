@@ -57,7 +57,8 @@ const xTicks = computed(() => {
 });
 
 const x = (d: Datum) => d.i;
-const y = (d: Datum) => d.amount;
+// 취소가 많아 하루 합계가 음수여도 막대는 0 아래로 내려가지 않게 한다(툴팁에는 실제 값).
+const y = (d: Datum) => Math.max(0, d.amount);
 // 선택이 바뀌면 새 함수가 되도록 computed로 만든다(같은 함수면 Unovis가 색을 다시 칠하지 않는다).
 const color = computed(() => {
   const sel = selIndex.value;
