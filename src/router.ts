@@ -3,6 +3,8 @@ import { useAuth } from "@/stores/auth";
 
 export const router = createRouter({
   history: createWebHistory(),
+  // 화면을 옮기면 맨 위에서 시작한다(뒤로 가기는 브라우저가 기억한 위치로).
+  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0, left: 0 },
   routes: [
     { path: "/", name: "dashboard", component: () => import("@/pages/DashboardPage.vue") },
     { path: "/settings", name: "settings", component: () => import("@/pages/SettingsPage.vue") },
