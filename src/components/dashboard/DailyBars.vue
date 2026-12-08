@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ChevronRight } from "@lucide/vue";
 import { GroupedBar } from "@unovis/ts";
 import { VisAxis, VisGroupedBar, VisXYContainer } from "@unovis/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import type { DayRow } from "@/lib/aggregate";
@@ -28,8 +30,14 @@ const shortLabel = (day: string) => {
   return `${Number(m)}/${Number(d)}`;
 };
 
-// 가장 최근 날(오늘) 막대와 날짜 글자를 진하게 둔다. 막대를 누르면 그날의 결제 내역으로 이동한다.
-const selIndex = computed(() => props.rows.length - 1);
+// 막대를 누르면 고른다(툴팁으로 금액을 본다). 처음엔 가장 최근 날(오늘)이 골라져 있다. 이동은 아래 버튼으로 따로 한다.
+const picked = ref<string | null>(null);
+watch(() => props.unit, () => { picked.value = null; });
+watch(() => props.rows, () => { if (picked.value && !props.rows.some((r) => r.day === picked.value)) picked.value = null; });
+const selIndex = computed(() => {
+  const i = props.rows.findIndex((r) => r.day === picked.value);
+  return i >= 0 ? i : props.rows.length - 1;
+});
 const selected = computed(() => props.rows[selIndex.value] ?? null);
 
 type Datum = { i: number; day: string; amount: number };
@@ -58,10 +66,9 @@ const color = computed(() => {
 const xFormat = (tick: number | Date) => shortLabel(props.rows[Math.round(Number(tick))]?.day ?? "");
 const yFormat = (tick: number | Date) => { const n = Number(tick); return n === 0 ? "0" : n >= 10000 ? `${n / 10000}만` : `${n / 1000}천`; };
 
-const emit = defineEmits<{ pick: [day: string] }>();
-// 결제가 없는 날은 이동할 곳이 없으니 누르지 않는다.
-// 일별↔주별 전환 직후 잠깐 남아 있는 이전 막대를 누르면 지금 보는 단위에 없는 값이라 무시한다.
-const select = (d: Datum) => { if (d.amount > 0 && props.rows.some((r) => r.day === d.day)) emit("pick", d.day); };
+const emit = defineEmits<{ open: [day: string] }>();
+// 일별↔주별 전환 직후 잠깐 남아 있는 이전 막대는 지금 보는 단위에 없는 값이라 무시한다.
+const select = (d: Datum) => { if (props.rows.some((r) => r.day === d.day)) picked.value = d.day; };
 const events = { [GroupedBar.selectors.bar]: { click: select } };
 const tooltip = (d: Datum) =>
   `<div class="bg-background text-foreground border rounded-lg px-2.5 py-1.5 text-xs shadow-md"><div class="text-muted-foreground">${tipLabel(d.day)}</div><div class="font-semibold tabular-nums">${won(d.amount)}</div></div>`;
@@ -107,6 +114,10 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
             <ChartTooltip :triggers="triggers" />
           </VisXYContainer>
         </ChartContainer>
+      </div>
+      <div v-if="!isWeek && selected && selected.amount > 0" class="mt-2 flex items-center justify-between gap-3 border-t pt-3">
+        <span class="text-muted-foreground text-sm">{{ longLabel(selected.day) }}</span>
+        <Button variant="outline" size="sm" class="h-8 gap-0.5 text-xs" @click="emit('open', selected.day)">결제 내역 보기<ChevronRight class="size-3.5" /></Button>
       </div>
     </CardContent>
   </Card>

@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryTotals, filterPayments, groupByDay } from "@/lib/aggregate";
-import { addDays } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { useDashboard } from "@/useDashboard";
 
@@ -18,15 +17,10 @@ const d = useDashboard();
 const target = ref<string | null>(null);
 const focusDay = ref<string | null>(null);
 
-// ?day=YYYY-MM-DD 이면 그날로, ?week=월요일 이면 그 주에서 가장 최근 결제가 있는 날로 간다.
+// ?day=YYYY-MM-DD 이면 그날 영역으로 간다(그날 결제가 없으면 그대로 맨 위).
 function resolveTarget(): string | null {
-  const day = route.query.day, week = route.query.week;
-  if (typeof day === "string") return groups.value.some((g) => g.day === day) ? day : null;
-  if (typeof week === "string") {
-    const end = addDays(week, 6);
-    return groups.value.find((g) => g.day >= week && g.day <= end)?.day ?? null; // groups는 최신순
-  }
-  return null;
+  const day = route.query.day;
+  return typeof day === "string" && groups.value.some((g) => g.day === day) ? day : null;
 }
 
 onMounted(async () => {

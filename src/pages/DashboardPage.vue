@@ -20,8 +20,8 @@ const isDark = useDark();
 const toggleDark = useToggle(isDark);
 
 onMounted(d.load);
-// 막대를 누르면 그날(주별이면 그 주)의 결제 내역으로 간다.
-const goPayments = (day: string) => router.push({ name: "payments", query: d.unit.value === "week" ? { week: day } : { day } });
+// 일별 차트의 "결제 내역 보기" 버튼: 그날 영역으로 간다.
+const goPayments = (day: string) => router.push({ name: "payments", query: { day } });
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 // 계산의 출발점을 보여 준다: 언제 센 얼마에서 시작하는지. 기준 시각이 없으면 기간 시작 금액으로 계산 중이라고 알린다.
@@ -102,7 +102,7 @@ const lowSub = computed(() => {
         </section>
 
         <section class="grid gap-4 xl:grid-cols-5">
-          <div class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @pick="goPayments" /></div>
+          <div class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @open="goPayments" /></div>
           <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></div>
         </section>
 
