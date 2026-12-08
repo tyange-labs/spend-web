@@ -5,14 +5,14 @@ import type { PermissionList } from "@/api/types";
 import { canOpenRoute, landingRoute } from "@/lib/access";
 import { usePermissions } from "@/stores/permissions";
 
-const ALL = ["kpi:read", "calendar:read", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
+const ALL = ["kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
 const list = (granted: string[]): PermissionList => ({ role: "partner", permissions: ALL.map((id) => ({ id, label: id, granted: granted.includes(id) })) });
 const stub = { template: "<i/>" };
 const mk = () => createRouter({
   history: createMemoryHistory(),
   routes: [
-    { path: "/", name: "dashboard", component: stub, meta: { requires: ["kpi:read", "calendar:read"] } },
-    { path: "/calendar", name: "calendar", component: stub, meta: { requires: ["calendar:read"] } },
+    { path: "/", name: "dashboard", component: stub, meta: { requires: ["kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
+    { path: "/calendar", name: "calendar", component: stub, meta: { requires: ["calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
     { path: "/analysis", name: "analysis", component: stub, meta: { requires: ["analysis:read"] } },
     { path: "/payments", name: "payments", component: stub, meta: { requires: ["payments:read"] } },
     { path: "/checklist", name: "checklist", component: stub, meta: { requires: ["checklist:read"] } },
@@ -27,11 +27,11 @@ describe("permissions", () => {
 
   it("can·canAny는 부여된 권한만 참이다", () => {
     const p = usePermissions();
-    p.data = list(["calendar:read"]);
-    expect(p.can("calendar:read")).toBe(true);
+    p.data = list(["calendar:loan"]);
+    expect(p.can("calendar:loan")).toBe(true);
     expect(p.can("payments:read")).toBe(false);
     expect(p.can("없는:권한")).toBe(false);
-    expect(p.canAny(["kpi:read", "calendar:read"])).toBe(true);
+    expect(p.canAny(["kpi:read", "calendar:loan"])).toBe(true);
     expect(p.canAny(["kpi:read"])).toBe(false);
     expect(p.canAny(undefined)).toBe(true);
   });
@@ -42,9 +42,9 @@ describe("permissions", () => {
     expect(canOpenRoute(r, "checklist") && canOpenRoute(r, "open")).toBe(true);
     expect(landingRoute(r)).toBe("checklist");
   });
-  it("캘린더를 주면 대시보드가 열리고 설정·계획은 여전히 막힌다", () => {
+  it("원리금 층만 주면 대시보드·캘린더가 열리고 설정·계획은 여전히 막힌다", () => {
     const p = usePermissions(); const r = mk();
-    p.data = list(["calendar:read", "checklist:read"]);
+    p.data = list(["calendar:loan", "checklist:read"]);
     expect(canOpenRoute(r, "dashboard") && canOpenRoute(r, "calendar")).toBe(true);
     expect(canOpenRoute(r, "settings") || canOpenRoute(r, "plan")).toBe(false);
     expect(landingRoute(r)).toBe("dashboard");

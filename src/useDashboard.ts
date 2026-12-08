@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from "vue";
 import { getPlan, getSpends } from "@/api/spend";
 import type { Plan, Spend } from "@/api/types";
 import { balanceSeries, categoryTotals, dayTotal, targetGap, daily, weekly, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { usePermissions } from "@/stores/permissions";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
@@ -25,8 +26,10 @@ export function useDashboard(clock: () => Date = () => new Date()) {
     try {
       // 계획은 주기 길이를 정하므로 먼저 받는다.
       plan.value = await getPlan().catch(() => null);
-      const s = await getSpends(period.value);
-      spends.value = s;
+      // 결제 데이터 권한이 하나도 없는 키(캘린더 원리금만 등)는 결제를 받지 않는다.
+      const perms = usePermissions();
+      const canSpends = ["kpi:read", "analysis:read", "payments:read", "calendar:spend"].some(perms.can);
+      spends.value = canSpends ? await getSpends(period.value) : [];
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
     } finally {

@@ -97,7 +97,7 @@ export interface LoginResponse {
 }
 
 export interface PermissionItem {
-  /** `자원:동작` — kpi:read · calendar:read · analysis:read · payments:read · checklist:read · checklist:approve · history:read · plan:write */
+  /** `자원:동작` — kpi:read · calendar:spend|income|loan|fixed|card · analysis:read · payments:read · checklist:read · checklist:approve · history:read · plan:write */
   id: string;
   label: string;
   /** 이 키가 가졌는지(관리자·대시보드 키는 전부 true) */
