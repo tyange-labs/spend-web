@@ -122,7 +122,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
       </div>
 
       <Card>
-        <CardContent class="space-y-2 p-4">
+        <CardContent class="flex min-h-48 flex-col gap-2 p-4">
           <h2 class="text-sm font-semibold">{{ dayLabel(selected) }}<span v-if="selected === today" class="text-muted-foreground font-normal"> · 오늘</span></h2>
           <ul v-if="dayList.length" class="divide-y">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">
@@ -131,7 +131,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
               <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : e.layer === 'spend' && e.refund ? '+' : '−' }}{{ won(e.amount) }}</b>
             </li>
           </ul>
-          <p v-else class="text-muted-foreground py-2 text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
+          <p v-else class="text-muted-foreground flex flex-1 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
           <details v-if="dayPayments.length" class="text-muted-foreground text-xs">
             <summary class="cursor-pointer py-1">결제 {{ dayPayments.length }}건 보기</summary>
             <div v-for="s in dayPayments" :key="s.spend_id" class="flex justify-between gap-2 py-0.5"><span class="truncate">{{ s.spent_at.slice(11, 16) }} {{ s.merchant }}</span><span class="tabular">{{ won(s.amount) }}</span></div>
