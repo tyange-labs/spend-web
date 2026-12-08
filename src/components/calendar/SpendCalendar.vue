@@ -7,9 +7,9 @@ import type { Plan, Spend } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { dayOf } from "@/lib/aggregate";
-import { calendarEntries, dayLabel, gridRange, groupEntries, LAYERS, layerTotals, monthGrid, monthOfDay, monthTitle, netFlow, shiftMonth, type LayerId } from "@/lib/calendar";
+import { calendarEntries, dayLabel, gridRange, groupEntries, LAYERS, layerTotals, monthGrid, monthOfDay, monthTitle, shiftMonth, type LayerId } from "@/lib/calendar";
 import { kstDate } from "@/lib/cycle";
-import { signed, won } from "@/lib/format";
+import { won } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const router = useRouter();
@@ -36,7 +36,6 @@ const byDay = computed(() => groupEntries(entries.value, on.value));
 const totals = computed(() => layerTotals(entries.value, month.value));
 const dayList = computed(() => byDay.value.get(selected.value) ?? []);
 const dayPayments = computed(() => (on.value.spend ? spends.value.filter((s) => dayOf(s) === selected.value).sort((a, b) => a.spent_at.localeCompare(b.spent_at)) : []));
-const flow = computed(() => netFlow(dayList.value));
 
 async function load() {
   loading.value = true;
@@ -133,13 +132,11 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
             </li>
           </ul>
           <p v-else class="text-muted-foreground py-2 text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
-          <div v-if="dayList.length" class="flex justify-between border-t border-dashed pt-2 text-sm font-semibold"><span>이날 순흐름</span><span :class="flow >= 0 ? 'text-(--cal-income)' : ''">{{ signed(flow) }}원</span></div>
           <details v-if="dayPayments.length" class="text-muted-foreground text-xs">
             <summary class="cursor-pointer py-1">결제 {{ dayPayments.length }}건 보기</summary>
             <div v-for="s in dayPayments" :key="s.spend_id" class="flex justify-between gap-2 py-0.5"><span class="truncate">{{ s.spent_at.slice(11, 16) }} {{ s.merchant }}</span><span class="tabular">{{ won(s.amount) }}</span></div>
           </details>
           <Button v-if="dayPayments.length" variant="outline" size="sm" class="w-full" @click="router.push({ name: 'payments', query: { day: selected } })">결제 내역 보기<ChevronRight class="size-4" /></Button>
-          <p class="text-muted-foreground pt-1 text-[11px]">원리금은 다른 계좌에서 나가서 순흐름에 넣지 않아요. 공휴일·주말로 밀리는 출금일은 일정에 적은 날짜로 보여요.</p>
         </CardContent>
       </Card>
     </div>

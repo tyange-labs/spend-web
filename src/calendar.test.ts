@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plan, Spend } from "@/api/types";
-import { calendarEntries, gridRange, groupEntries, layerOfItem, layerTotals, monthGrid, netFlow, shiftMonth } from "@/lib/calendar";
+import { calendarEntries, gridRange, groupEntries, layerOfItem, layerTotals, monthGrid, shiftMonth } from "@/lib/calendar";
 
 // 금액은 모두 테스트용 가짜 값이다.
 const plan: Plan = {
@@ -39,12 +39,11 @@ describe("calendar", () => {
     expect(e.find((x) => x.layer === "loan")).toMatchObject({ amount: 200_000, planned: true });
     expect(e.find((x) => x.layer === "card")?.amount).toBe(300_000);
   });
-  it("끈 층은 빠지고 합계·순흐름이 맞다", () => {
+  it("끈 층은 빠지고 합계가 맞다", () => {
     const e = calendarEntries(plan, [sp(1, "2026-12-10T09:00:00+09:00", 10000)], "2026-11-29", "2027-01-03", "2026-12-08");
     const on = { spend: true, income: true, loan: false, fixed: true, card: true };
     const g = groupEntries(e, on);
     expect(g.get("2026-12-10")!.map((x) => x.layer).sort()).toEqual(["income", "spend"]);
-    expect(netFlow(g.get("2026-12-10")!)).toBe(1_000_000 - 10_000);
     expect(layerTotals(e, "2026-12").loan).toBe(200_000);
   });
   it("취소가 더 큰 날은 환불로 표시한다", () => {
