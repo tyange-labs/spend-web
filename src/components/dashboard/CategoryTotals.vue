@@ -2,12 +2,12 @@
 import { Donut } from "@unovis/ts";
 import { VisDonut, VisSingleContainer } from "@unovis/vue";
 import { computed } from "vue";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import type { CategoryTotal } from "@/lib/aggregate";
 import { won } from "@/lib/format";
 
-const props = defineProps<{ rows: CategoryTotal[] }>();
+const props = defineProps<{ rows: CategoryTotal[]; rangeLabel: string }>();
 
 // 라이트·다크 모두에서 구분되는 색. 같은 카테고리는 기간이 바뀌어도 같은 색이 되게 이름으로 정한다.
 const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#a855f7", "#14b8a6", "#ec4899", "#84cc16", "#64748b"];
@@ -31,7 +31,10 @@ const triggers = { [Donut.selectors.segment]: tooltip };
 
 <template>
   <Card class="shadow-xs">
-    <CardHeader><CardTitle class="text-sm">카테고리별 소비</CardTitle></CardHeader>
+    <CardHeader>
+      <CardTitle class="text-sm">카테고리별 소비</CardTitle>
+      <CardAction><span class="tabular text-muted-foreground text-xs">{{ rangeLabel }}</span></CardAction>
+    </CardHeader>
     <CardContent>
       <p v-if="rows.length === 0" class="text-muted-foreground text-sm">이 기간에 쓴 내역이 없어요.</p>
       <div v-else class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
