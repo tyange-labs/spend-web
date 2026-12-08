@@ -96,8 +96,3 @@ export function layerTotals(entries: CalEntry[], month: string): Record<LayerId,
   for (const e of entries) if (monthOfDay(e.date) === month) t[e.layer] += e.layer === "spend" && e.refund ? -e.amount : e.amount;
   return t;
 }
-
-/** 하루의 순흐름: 수입은 +, 지출·고정비·카드대금은 −. 원리금은 다른 계좌에서 나가므로 뺀다. */
-export function netFlow(list: CalEntry[]): number {
-  return list.reduce((s, e) => s + (e.layer === "income" ? e.amount : e.layer === "loan" ? 0 : e.layer === "spend" && e.refund ? e.amount : -e.amount), 0);
-}

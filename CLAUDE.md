@@ -35,7 +35,7 @@
 ## 소비 캘린더 (`/calendar`)
 - 날짜 계산은 **date-fns**(`src/lib/calendar.ts`: 월 격자·달 이동), 그리기는 `CalendarPage.vue`가 직접 한다(캘린더 라이브러리 없음). 항목은 일정(`occurrences`, 반복 펼침) + 날짜별 지출 합 한 건.
 - 층(지출·수입·원리금·고정비용·카드대금)은 서버 필드가 아니라 **일정 종류·제목으로 추정**한다: 입금=수입, `info`=원리금, 제목에 '카드'가 든 지출=카드대금, 나머지 지출=고정비용(`layerOfItem`). 정확히 나누려면 서버 `PlanItem`에 층 필드를 더한다. 켜고 끈 상태는 `localStorage('calendar-layers')`.
-- 출금일의 영업일 밀림은 서버(holiday-kr)만 안다. 화면은 일정에 적은 날짜로 보여 주고 안내 문구를 둔다. 색은 `index.css`의 `--cal-*`(라이트·다크 별도).
+- 출금일의 영업일 밀림은 서버(holiday-kr)만 안다. 화면은 일정에 적은 날짜로 보여 준다(안내 문구는 뺐다). 색은 `index.css`의 `--cal-*`(라이트·다크 별도).
 
 ## 출납 체크리스트 (`/checklist`)
 - 서버 `GET /spend/checklist`·`POST /spend/checklist/approve|unapprove`가 회차(제목|일정 날짜)별 승인을 준다. 모든 승인자가 승인해야 `confirmed`. 승인자는 서버 DB(`spend_meta.approvers`)에 적힌 API 키 이름들이라 **화면은 사람 이름을 모른다**(서버가 준 `label`만 그린다). 이 키가 승인자가 아니면 `can_approve=false`로 목록만 보인다.
