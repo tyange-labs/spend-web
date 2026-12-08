@@ -116,7 +116,7 @@ async function save() {
             <CardDescription>"지출"은 빼고 "입금"은 더해서 예상 잔액을 그려요. "매월"은 첫 날짜의 일(日)에 매달 생기고, 짧은 달은 말일이에요. 금액은 양수로 넣으면 저장할 때 부호를 맞춰요.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-3">
-            <p v-if="plan.items.length === 0" class="text-muted-foreground text-sm">일정이 없어요.</p>
+            <p v-if="plan.items.length === 0" class="text-muted-foreground text-sm">등록한 수입/지출이 없어요.</p>
             <div v-for="(item, i) in plan.items" :key="i" class="grid grid-cols-[1.6fr_1fr_1fr] gap-2 rounded-lg border p-3 [&>*]:min-w-0 sm:grid-cols-[8.5rem_1fr_7rem_5.5rem_5.5rem_auto] sm:items-center">
               <Input v-model="item.date" type="date" aria-label="날짜" class="col-span-2 w-full min-w-0 sm:col-span-1" />
               <Button variant="ghost" size="icon" aria-label="일정 삭제" class="justify-self-end sm:order-last" @click="remove(i)"><Trash2 class="size-4" /></Button>
@@ -130,7 +130,7 @@ async function save() {
                 <option value="monthly">매월</option>
               </select>
             </div>
-            <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />일정 추가</Button>
+            <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />수입/지출 추가</Button>
           </CardContent>
         </Card>
 
