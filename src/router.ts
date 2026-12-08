@@ -5,6 +5,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", name: "dashboard", component: () => import("@/pages/DashboardPage.vue") },
+    { path: "/settings", name: "settings", component: () => import("@/pages/SettingsPage.vue") },
     { path: "/plan", name: "plan", component: () => import("@/pages/PlanPage.vue") },
     { path: "/login", name: "login", component: () => import("@/pages/LoginPage.vue"), meta: { public: true } },
   ],

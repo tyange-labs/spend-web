@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plan, Spend } from "@/api/types";
-import { balanceSeries, categoryTotals, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { balanceSeries, categoryTotals, targetGap, daily, inPeriod, lowPoint, occurrences, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { customPeriod, cycleOf, daysBetween, defaultRange, eachDay, monthOf, periodOf, weekStartOf } from "@/lib/cycle";
 import { levelOf, percent, shortTime, signed, won } from "@/lib/format";
 
@@ -183,5 +183,17 @@ describe("직접 정한 기간", () => {
   });
   it("기본 입력 범위는 주기의 첫날~마지막 날", () => {
     expect(defaultRange(at("2026-12-20"))).toEqual({ start: "2026-12-10", end: "2027-01-09" });
+  });
+});
+
+describe("목표 잔액", () => {
+  it("예상이 목표 이상이면 달성, 미만이면 부족분을 돌려준다", () => {
+    expect(targetGap(500, 300)).toEqual({ diff: 200, reached: true });
+    expect(targetGap(300, 300)).toEqual({ diff: 0, reached: true });
+    expect(targetGap(250, 300)).toEqual({ diff: -50, reached: false });
+  });
+  it("목표가 없으면(0 이하) 비교하지 않는다", () => {
+    expect(targetGap(500, 0)).toBeNull();
+    expect(targetGap(500, -1)).toBeNull();
   });
 });

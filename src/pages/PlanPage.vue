@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { balanceSeries } from "@/lib/aggregate";
+import { balanceSeries, targetGap } from "@/lib/aggregate";
 import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { emptyPlan, KINDS, newItem, normalizePlan, validatePlan } from "@/lib/plan";
@@ -63,6 +63,8 @@ const preview = computed(() => {
   return s.length ? s[s.length - 1]!.balance : null;
 });
 
+const previewGap = computed(() => (preview.value === null ? null : targetGap(preview.value, Number(plan.value.allowance_target) || 0)));
+
 const add = () => plan.value.items.push(newItem(todayYmd()));
 const remove = (i: number) => plan.value.items.splice(i, 1);
 
@@ -90,7 +92,7 @@ async function save() {
   <div class="min-h-screen">
     <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
       <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6">
-        <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
+        <Button variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'settings' })"><ArrowLeft class="size-4" /></Button>
         <h1 class="text-sm font-semibold">돈 계획</h1>
       </div>
     </header>
@@ -107,6 +109,7 @@ async function save() {
             <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
             <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
             <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /><p v-if="asOf" class="text-muted-foreground text-xs">{{ asOf }} 금액을 바꾸면 기준 시각이 지금으로 바뀌어요.</p></div>
+            <div class="space-y-2"><Label for="target">목표 잔액 (원)</Label><Input id="target" v-model.number="plan.allowance_target" type="number" inputmode="numeric" min="0" placeholder="0" /><p class="text-muted-foreground text-xs">종료일에 남기고 싶은 돈이에요. 0이면 정하지 않아요.</p></div>
           </CardContent>
         </Card>
 
@@ -134,13 +137,8 @@ async function save() {
           </CardContent>
         </Card>
 
-        <Card class="shadow-xs">
-          <CardHeader><CardTitle class="text-sm">메모</CardTitle><CardDescription>대시보드 일정 카드 아래에 보여요. (200자)</CardDescription></CardHeader>
-          <CardContent><Input v-model="plan.next_kept_note" placeholder="예: 다음 달 월급 들어오면 …" aria-label="메모" /></CardContent>
-        </Card>
-
         <div class="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
-          <div class="text-sm"><span class="text-muted-foreground">기간 끝 예상 잔액 (미리보기)</span><div class="tabular text-lg font-semibold">{{ preview === null ? "—" : won(preview) }}</div></div>
+          <div class="text-sm"><span class="text-muted-foreground">기간 끝 예상 잔액 (미리보기)</span><div class="tabular text-lg font-semibold">{{ preview === null ? "—" : won(preview) }}</div><div v-if="previewGap" :class="['text-xs', previewGap.reached ? 'text-success' : 'text-destructive']">{{ previewGap.reached ? `목표보다 ${won(previewGap.diff)} 많아요` : `목표까지 ${won(-previewGap.diff)} 부족해요` }}</div></div>
           <div class="flex items-center gap-3">
             <span v-if="problem" class="text-destructive max-w-60 text-xs">{{ problem }}</span>
             <Button :disabled="saving || !!problem" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>

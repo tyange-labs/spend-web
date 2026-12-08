@@ -137,3 +137,9 @@ export function upcoming(plan: Plan, today: string, count = 5): Occurrence[] {
   const end = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
   return occurrences(plan, today, end).slice(0, count);
 }
+
+/** 기간 끝 예상 잔액을 목표 잔액과 비교한다. 목표가 없으면(0 이하) `null`. */
+export function targetGap(expected: number, target: number): { diff: number; reached: boolean } | null {
+  if (!(target > 0)) return null;
+  return { diff: expected - target, reached: expected >= target };
+}

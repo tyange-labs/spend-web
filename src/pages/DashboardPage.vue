@@ -7,8 +7,6 @@ import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import RecentTable from "@/components/dashboard/RecentTable.vue";
-import AuditList from "@/components/dashboard/AuditList.vue";
-import UpcomingList from "@/components/dashboard/UpcomingList.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { won } from "@/lib/format";
@@ -33,7 +31,12 @@ const basis = computed(() => {
     const [, m, day] = (date ?? "").split("-");
     return { text: `${Number(m)}/${Number(day)} ${(time ?? "").slice(0, 5)}에 센 ${won(plan.kept)} 기준`, warn: false };
   }
-  return { text: `기간 시작 금액 ${won(plan.kept)}에서 계산 중이에요 · 톱니바퀴에서 지금 남은 돈을 다시 저장해 주세요`, warn: true };
+  return { text: `기간 시작 금액 ${won(plan.kept)}에서 계산 중이에요 · 설정에서 지금 남은 돈을 다시 저장해 주세요`, warn: true };
+});
+const gapSub = computed(() => {
+  const g = d.gap.value, end = d.endBalance.value;
+  if (!g || end === null) return "";
+  return g.reached ? `예상 ${won(end)} · 목표보다 ${won(g.diff)} 많아요` : `예상 ${won(end)} · 목표까지 ${won(-g.diff)} 부족해요`;
 });
 const lowSub = computed(() => {
   const l = d.low.value, now = d.nowBalance.value;
@@ -52,7 +55,7 @@ const lowSub = computed(() => {
           <span class="text-sm font-semibold">소비 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="계획 편집" @click="router.push({ name: 'plan' })"><Settings2 class="size-4" /></Button>
+          <Button variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings2 class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
         </div>
@@ -84,7 +87,8 @@ const lowSub = computed(() => {
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'" />
           <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요" />
-          <KpiCard v-if="d.endBalance.value !== null" title="목표 잔액" :icon="Target" :value="won(d.endBalance.value)" sub="기간 마지막 날 기준" :tone="d.endBalance.value < 0 ? 'bad' : 'default'" />
+          <KpiCard v-if="d.target.value !== null && d.gap.value" title="목표 잔액" :icon="Target" :value="won(d.target.value)" :sub="gapSub" :tone="d.gap.value.reached ? 'good' : 'bad'" />
+          <KpiCard v-else-if="d.endBalance.value !== null" title="기간 끝 예상 잔액" :icon="Target" :value="won(d.endBalance.value)" sub="목표 잔액은 설정에서 정해요" :tone="d.endBalance.value < 0 ? 'bad' : 'default'" />
           <KpiCard title="이번 주 지출" :icon="CalendarClock" :value="won(d.week.value)" sub="월요일부터" />
           <KpiCard v-if="d.nextExpense.value" title="다음 지출 일정" :icon="CreditCard" :value="won(Math.abs(d.nextExpense.value.amount))" :sub="`${d.nextExpense.value.title} · D-${d.dday.value}`" tone="warn" />
         </section>
@@ -94,12 +98,7 @@ const lowSub = computed(() => {
           <div class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" /></div>
         </section>
 
-        <section class="grid gap-4 xl:grid-cols-5">
-          <div class="xl:col-span-3"><RecentTable :rows="d.recent.value" /></div>
-          <div class="xl:col-span-2"><UpcomingList :items="d.comingUp.value" :note="d.plan.value?.next_kept_note" /></div>
-        </section>
-
-        <AuditList :rows="d.audit.value" />
+        <RecentTable :rows="d.recent.value" />
       </template>
     </main>
   </div>

@@ -19,7 +19,7 @@ describe("validatePlan — 서버 규칙과 같다", () => {
   it("금액은 0 이상 정수, 10억 이하", () => {
     expect(validatePlan({ ...ok(), kept: -1 })).toMatch(/처음 금액/);
     expect(validatePlan({ ...ok(), holding: 1_000_000_001 })).toMatch(/보유금/);
-    expect(validatePlan({ ...ok(), allowance_target: 1.5 })).toMatch(/용돈 목표/);
+    expect(validatePlan({ ...ok(), allowance_target: 1.5 })).toMatch(/목표 잔액/);
   });
   it("일정: 날짜·이름·금액 검사", () => {
     const bad = (patch: object) => validatePlan({ ...ok(), items: [{ ...ok().items[0]!, ...patch }] });
@@ -87,5 +87,16 @@ describe("balance_at", () => {
     expect(normalizePlan({ ...base, balance_at: "" }).balance_at).toBeNull();
     expect(validatePlan({ ...base, balance_at: "어제" })).toContain("시각");
     expect(validatePlan({ ...base, balance_at: "2026-12-07T20:45:00+09:00" })).toBeNull();
+  });
+});
+
+describe("목표 잔액 입력", () => {
+  it("비우면 0으로 저장하고, 음수·소수는 거절한다", () => {
+    const base = { ...emptyPlan(), kept: 1, period_start: "2026-12-01", period_end: "2026-12-31" };
+    expect(normalizePlan({ ...base, allowance_target: "" as unknown as number }).allowance_target).toBe(0);
+    expect(validatePlan({ ...base, allowance_target: "" as unknown as number })).toBeNull();
+    expect(validatePlan({ ...base, allowance_target: -1 })).toContain("목표 잔액");
+    expect(validatePlan({ ...base, allowance_target: 1.5 })).toContain("목표 잔액");
+    expect(validatePlan({ ...base, allowance_target: 300000 })).toBeNull();
   });
 });

@@ -11,7 +11,7 @@ export const KINDS: { value: PlanItem["kind"]; label: string }[] = [
   { value: "info", label: "알림" },
 ];
 
-export const emptyPlan = (): Plan => ({ cycle_start_day: 10, allowance_target: 400_000, kept: 0, holding: 0, items: [], next_kept_note: "" });
+export const emptyPlan = (): Plan => ({ cycle_start_day: 10, allowance_target: 0, kept: 0, holding: 0, items: [], next_kept_note: "" });
 
 export const newItem = (date: string): PlanItem => ({ date, title: "", amount: 0, kind: "expense", repeat: null });
 
@@ -20,7 +20,7 @@ const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.
 /** 틀린 곳이 있으면 사람이 읽을 첫 메시지, 없으면 null */
 export function validatePlan(plan: Plan): string | null {
   if (!Number.isInteger(plan.cycle_start_day) || plan.cycle_start_day < 1 || plan.cycle_start_day > 28) return "월급일은 1~28 사이의 숫자여야 해요.";
-  for (const [name, v] of [["용돈 목표", plan.allowance_target], ["처음 금액", plan.kept], ["보유금", plan.holding]] as const) {
+  for (const [name, v] of [["목표 잔액", Number(plan.allowance_target) || 0], ["처음 금액", plan.kept], ["보유금", plan.holding]] as const) {
     if (!Number.isInteger(v) || v < 0 || v > MAX_MONEY) return `${name}은 0 이상 ${MAX_MONEY.toLocaleString("ko-KR")} 이하의 정수여야 해요.`;
   }
   const [ps, pe] = [plan.period_start || null, plan.period_end || null];
@@ -48,6 +48,8 @@ export function validatePlan(plan: Plan): string | null {
 export function normalizePlan(plan: Plan): Plan {
   return {
     ...plan,
+    // 목표 잔액 칸을 비우면 "정하지 않음"(0)
+    allowance_target: Math.trunc(Number(plan.allowance_target) || 0),
     items: plan.items
       .map((i) => ({ ...i, repeat: i.repeat === "monthly" ? ("monthly" as const) : null, title: i.title.trim(), amount: i.kind === "info" ? i.amount : i.kind === "expense" ? -Math.abs(i.amount) : Math.abs(i.amount) }))
       .sort((a, b) => a.date.localeCompare(b.date)),

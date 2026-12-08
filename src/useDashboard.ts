@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from "vue";
-import { getAudit, getPlan, getSpends } from "@/api/spend";
-import type { AuditEntry, Plan, Spend } from "@/api/types";
-import { balanceSeries, categoryTotals, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
+import { getPlan, getSpends } from "@/api/spend";
+import type { Plan, Spend } from "@/api/types";
+import { balanceSeries, categoryTotals, targetGap, daily, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
 
 const todayOf = (now: Date) => { const t = kstDate(now); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
@@ -12,7 +12,6 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const error = ref<string | null>(null);
   const spends = shallowRef<Spend[]>([]);
   const plan = shallowRef<Plan | null>(null);
-  const audit = shallowRef<AuditEntry[]>([]);
 
   const now = () => clock();
   const period = computed(() => periodOf(plan.value, now()));
@@ -25,7 +24,6 @@ export function useDashboard(clock: () => Date = () => new Date()) {
       // 계획은 주기 길이를 정하므로 먼저 받는다.
       plan.value = await getPlan().catch(() => null);
       const s = await getSpends(period.value);
-      audit.value = await getAudit().catch(() => []);
       spends.value = s;
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
@@ -51,10 +49,13 @@ export function useDashboard(clock: () => Date = () => new Date()) {
     const upto = s.filter((b) => b.day <= today.value);
     return (upto.length ? upto[upto.length - 1]! : s[0]!).balance;
   });
+  /** 목표 잔액(0이면 정하지 않음) */
+  const target = computed(() => (plan.value && plan.value.allowance_target > 0 ? plan.value.allowance_target : null));
+  const gap = computed(() => (endBalance.value !== null && target.value !== null ? targetGap(endBalance.value, target.value) : null));
   const low = computed(() => lowPoint(series.value, today.value));
   const comingUp = computed(() => (plan.value ? upcoming(plan.value, today.value) : []));
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, audit, period, load, used, categories, days, week, recent, series, nowBalance, endBalance, low, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, period, load, used, categories, days, week, recent, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
 }
