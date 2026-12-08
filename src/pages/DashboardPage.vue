@@ -1,32 +1,29 @@
 <script setup lang="ts">
-import { useDark, useToggle } from "@vueuse/core";
-import { CalendarClock, ChartColumn, ListChecks, CreditCard, List, LogOut, Moon, Settings, Sun, Target, Wallet } from "@lucide/vue";
+
+import { CalendarClock, CreditCard, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import DashboardSkeleton from "@/components/skeletons/DashboardSkeleton.vue";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
 import { won } from "@/lib/format";
-import { useAuth } from "@/stores/auth";
+
 import { useSections } from "@/stores/sections";
 import { useDashboard } from "@/useDashboard";
 
 const d = useDashboard();
-const auth = useAuth();
 const sec = useSections();
 const router = useRouter();
-const isDark = useDark();
-const toggleDark = useToggle(isDark);
 
 onMounted(d.load);
 // 첫 화면에 필요한 것이 모두 오면(또는 에러가 나면) 참이 되고 그대로 유지된다. 그 전에는 화면 전체를 뼈대 하나로 덮는다.
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
-const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 // 계산의 출발점을 보여 준다: 언제 센 얼마에서 시작하는지. 기준 시각이 없으면 기간 시작 금액으로 계산 중이라고 알린다.
 const basis = computed(() => {
@@ -54,22 +51,7 @@ const lowSub = computed(() => {
 
 <template>
   <div class="min-h-screen">
-    <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2">
-          <div class="bg-foreground text-background grid size-7 place-items-center rounded-md text-xs font-bold">₩</div>
-          <span class="text-sm font-semibold">돈 대시보드</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <Button v-if="sec.visible('analysis')" variant="ghost" size="icon" aria-label="분석" @click="router.push({ name: 'analysis' })"><ChartColumn class="size-4" /></Button>
-          <Button v-if="sec.visible('checklist')" variant="ghost" size="icon" aria-label="출납 체크리스트" @click="router.push({ name: 'checklist' })"><ListChecks class="size-4" /></Button>
-                    <Button v-if="sec.visible('payments')" variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>
-          <Button v-if="sec.canOpen('settings')" variant="ghost" size="icon" aria-label="설정" @click="router.push({ name: 'settings' })"><Settings class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
-        </div>
-      </div>
-    </header>
+    <AppHeader :back="false" wide />
 
     <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <CrossfadeSwap :loading="!booted">

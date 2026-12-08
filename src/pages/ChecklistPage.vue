@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useSections } from "@/stores/sections";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Circle, TriangleAlert } from "@lucide/vue";
+
+import { Check, ChevronLeft, ChevronRight, Circle, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
-import { useRouter } from "vue-router";
+
 import { toast } from "vue-sonner";
 import { getChecklist, setApproval } from "@/api/spend";
 import type { CheckItem, Checklist } from "@/api/types";
+import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
-import HeaderTools from "@/components/HeaderTools.vue";
 import { Card, CardContent } from "@/components/ui/card";
 import { dayLabel, monthTitle, shiftMonth } from "@/lib/calendar";
 import { monthRange, stateOf, summarize } from "@/lib/checklist";
@@ -15,8 +15,6 @@ import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const router = useRouter();
-const sec = useSections();
 const pad = (n: number) => String(n).padStart(2, "0");
 const t = kstDate(new Date());
 const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
@@ -61,15 +59,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
 
 <template>
   <div class="min-h-screen">
-    <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-2">
-          <Button v-if="sec.canOpen('dashboard')" variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: 'dashboard' })"><ArrowLeft class="size-4" /></Button>
-          <h1 class="text-sm font-semibold">출납 체크리스트</h1>
-        </div>
-        <HeaderTools />
-      </div>
-    </header>
+    <AppHeader title="출납 체크리스트" />
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <div class="flex items-center justify-center gap-1">
