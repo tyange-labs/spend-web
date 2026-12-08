@@ -10,11 +10,11 @@ import { dayOf } from "@/lib/aggregate";
 import { calendarEntries, dayLabel, gridRange, groupEntries, LAYERS, layerTotals, monthGrid, monthOfDay, monthTitle, shiftMonth, type LayerId } from "@/lib/calendar";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
-import { useSections } from "@/stores/sections";
+import { usePermissions } from "@/stores/permissions";
 import { cn } from "@/lib/utils";
 
 const router = useRouter();
-const sec = useSections();
+const perms = usePermissions();
 const route = useRoute();
 const pad = (n: number) => String(n).padStart(2, "0");
 const t = kstDate(new Date());
@@ -138,7 +138,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
             <summary class="cursor-pointer py-1">결제 {{ dayPayments.length }}건 보기</summary>
             <div v-for="s in dayPayments" :key="s.spend_id" class="flex justify-between gap-2 py-0.5"><span class="truncate">{{ s.spent_at.slice(11, 16) }} {{ s.merchant }}</span><span class="tabular">{{ won(s.amount) }}</span></div>
           </details>
-          <Button v-if="dayPayments.length && sec.visible('payments')" variant="outline" size="sm" class="w-full" @click="router.push({ name: 'payments', query: { day: selected } })">결제 내역 보기<ChevronRight class="size-4" /></Button>
+          <Button v-if="dayPayments.length && perms.can('payments:read')" variant="outline" size="sm" class="w-full" @click="router.push({ name: 'payments', query: { day: selected } })">결제 내역 보기<ChevronRight class="size-4" /></Button>
         </CardContent>
       </Card>
     </div>

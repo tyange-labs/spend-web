@@ -1,6 +1,6 @@
 import { data, USE_MOCK } from "@/api/client";
 import { mockApprove, mockChecklist, mockLimits, mockPlan, mockSpends } from "@/api/mock";
-import type { AuditEntry, Checklist, Limit, Plan, SectionList, Spend } from "@/api/types";
+import type { AuditEntry, Checklist, Limit, Plan, PermissionList, Spend } from "@/api/types";
 import type { Period } from "@/lib/cycle";
 
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
@@ -36,9 +36,9 @@ export const getChecklist = (from: string, to: string): Promise<Checklist> =>
 export const setApproval = (key: string, approve: boolean): Promise<unknown> =>
   USE_MOCK ? delay(mockApprove(key, approve)) : data(`/spend/checklist/${approve ? "approve" : "unapprove"}`, { method: "POST", body: { key } });
 
-const ALL_SECTIONS = ["kpi", "calendar", "analysis", "payments", "checklist", "history"];
-/** 이 키로 볼 수 있는 섹션. 관리자·대시보드 키는 전부 true, 파트너는 관리자가 켠 것만. */
-export const getSections = (): Promise<SectionList> =>
+const ALL_PERMISSIONS = ["kpi:read", "calendar:read", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
+/** 이 키가 가진 권한(`자원:동작`). 관리자·대시보드 키는 전부 true, 파트너는 관리자가 준 것만. */
+export const getPermissions = (): Promise<PermissionList> =>
   USE_MOCK
-    ? delay({ role: "admin", can_edit_plan: true, sections: ALL_SECTIONS.map((id) => ({ id, label: id, visible: true })) })
-    : data<SectionList>("/spend/sections");
+    ? delay({ role: "admin", permissions: ALL_PERMISSIONS.map((id) => ({ id, label: id, granted: true })) })
+    : data<PermissionList>("/spend/permissions");

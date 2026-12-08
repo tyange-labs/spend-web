@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePermissions } from "@/stores/permissions";
 
 import { Check, ChevronLeft, ChevronRight, Circle, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
@@ -20,6 +21,7 @@ const t = kstDate(new Date());
 const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
 const month = ref(today.slice(0, 7));
 const data = shallowRef<Checklist | null>(null);
+const perms = usePermissions();
 const loading = ref(true);
 const error = ref<string | null>(null);
 const busy = ref<string | null>(null);
@@ -106,7 +108,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
                     <Check v-if="a.at" class="size-4" /><Circle v-else class="size-3.5" />{{ a.label }}
                   </span>
                 </div>
-                <Button v-if="data?.can_approve" size="sm" :variant="i.approved_by_me ? 'outline' : 'default'" :disabled="busy === i.key" @click="toggle(i)">{{ i.approved_by_me ? "내 승인 취소" : "출금 확인했어요" }}</Button>
+                <Button v-if="data?.can_approve && perms.can('checklist:approve')" size="sm" :variant="i.approved_by_me ? 'outline' : 'default'" :disabled="busy === i.key" @click="toggle(i)">{{ i.approved_by_me ? "내 승인 취소" : "출금 확인했어요" }}</Button>
               </div>
             </CardContent>
           </Card>
