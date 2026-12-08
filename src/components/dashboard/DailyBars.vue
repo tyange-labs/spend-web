@@ -2,7 +2,7 @@
 import { GroupedBar } from "@unovis/ts";
 import { VisAxis, VisGroupedBar, VisXYContainer } from "@unovis/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import type { DayRow } from "@/lib/aggregate";
 import { won } from "@/lib/format";
@@ -89,10 +89,6 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
   <Card class="shadow-xs">
     <CardHeader>
       <CardTitle class="text-sm">일별 지출</CardTitle>
-      <CardAction v-if="selected" class="flex items-baseline gap-2">
-        <span class="text-muted-foreground text-sm">{{ longLabel(selected.day) }}</span>
-        <span class="tabular text-lg font-semibold">{{ won(selected.amount) }}</span>
-      </CardAction>
     </CardHeader>
     <CardContent>
       <div ref="box">
