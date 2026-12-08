@@ -5,7 +5,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/stores/auth";
-import { useSections } from "@/stores/sections";
+import { canOpenRoute } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,7 +22,6 @@ const props = defineProps<{
 }>();
 
 const auth = useAuth();
-const sec = useSections();
 const router = useRouter();
 const route = useRoute();
 const isDark = useDark();
@@ -30,7 +29,7 @@ const toggleDark = useToggle(isDark);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
 
 const backTo = computed(() => (props.back === false ? null : (props.back ?? "dashboard")));
-const showBack = computed(() => backTo.value !== null && sec.canOpen(backTo.value));
+const showBack = computed(() => backTo.value !== null && canOpenRoute(router, backTo.value));
 
 // 어느 화면에서나 같은 순서로 보인다. 이 키로 볼 수 없는 화면은 빠지고, 지금 있는 화면은 눌린 모양으로 표시한다.
 const nav = computed(() => [
@@ -38,7 +37,7 @@ const nav = computed(() => [
   { name: "checklist", label: "출납 체크리스트", icon: ListChecks },
   { name: "payments", label: "결제 내역", icon: List },
   { name: "settings", label: "설정", icon: Settings },
-].filter((n) => sec.canOpen(n.name)));
+].filter((n) => canOpenRoute(router, n.name)));
 </script>
 
 <template>

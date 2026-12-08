@@ -14,11 +14,11 @@ import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
 import { won } from "@/lib/format";
 
-import { useSections } from "@/stores/sections";
+import { usePermissions } from "@/stores/permissions";
 import { useDashboard } from "@/useDashboard";
 
 const d = useDashboard();
-const sec = useSections();
+const perms = usePermissions();
 const router = useRouter();
 
 onMounted(d.load);
@@ -70,12 +70,12 @@ const lowSub = computed(() => {
           <Reveal v-if="!d.error.value && !d.plan.value" :index="1">
             <div class="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm">
               <span>아직 돈 계획이 없어요. 보는 기간과 그 기간 시작 때 가진 돈을 넣으면 "남은 돈"이 보여요.</span>
-              <Button v-if="sec.canEditPlan" size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
+              <Button v-if="perms.can('plan:write')" size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
             </div>
           </Reveal>
 
           <template v-else-if="!d.error.value">
-            <Reveal v-if="sec.visible('kpi')" :index="1">
+            <Reveal v-if="perms.can('kpi:read')" :index="1">
               <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'" />
                 <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요" />
@@ -91,7 +91,7 @@ const lowSub = computed(() => {
               </section>
             </Reveal>
 
-            <Reveal v-if="sec.visible('calendar')" :index="2"><SpendCalendar /></Reveal>
+            <Reveal v-if="perms.can('calendar:read')" :index="2"><SpendCalendar /></Reveal>
           </template>
         </div>
       </CrossfadeSwap>

@@ -96,17 +96,15 @@ export interface LoginResponse {
   user_role: string;
 }
 
-export interface SectionItem {
-  /** kpi · calendar · analysis · payments · checklist · history */
+export interface PermissionItem {
+  /** `자원:동작` — kpi:read · calendar:read · analysis:read · payments:read · checklist:read · checklist:approve · history:read · plan:write */
   id: string;
   label: string;
-  /** 이 키로 볼 수 있는지(관리자·대시보드 키는 전부 true) */
-  visible: boolean;
+  /** 이 키가 가졌는지(관리자·대시보드 키는 전부 true) */
+  granted: boolean;
 }
 
-export interface SectionList {
+export interface PermissionList {
   role: string;
-  sections: SectionItem[];
-  /** 돈 계획을 저장할 수 있는지(파트너는 false) */
-  can_edit_plan: boolean;
+  permissions: PermissionItem[];
 }
