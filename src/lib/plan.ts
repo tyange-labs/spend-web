@@ -24,10 +24,10 @@ export function validatePlan(plan: Plan): string | null {
     if (!Number.isInteger(v) || v < 0 || v > MAX_MONEY) return `${name}은 0 이상 ${MAX_MONEY.toLocaleString("ko-KR")} 이하의 정수여야 해요.`;
   }
   const [ps, pe] = [plan.period_start || null, plan.period_end || null];
-  if ((ps === null) !== (pe === null)) return "기간은 시작일과 끝일을 함께 넣어 주세요.";
+  if ((ps === null) !== (pe === null)) return "기간은 시작일과 종료일을 함께 넣어 주세요.";
   if (ps !== null && pe !== null) {
     if (!isDate(ps) || !isDate(pe)) return "기간의 날짜가 올바르지 않아요.";
-    if (ps > pe) return "기간의 끝일이 시작일보다 빠를 수 없어요.";
+    if (ps > pe) return "기간의 종료일이 시작일보다 빠를 수 없어요.";
     if ((Date.parse(`${pe}T00:00:00Z`) - Date.parse(`${ps}T00:00:00Z`)) / 86_400_000 > MAX_PERIOD_DAYS) return `기간은 ${MAX_PERIOD_DAYS}일 이하여야 해요.`;
   }
   if (plan.balance_at && Number.isNaN(Date.parse(plan.balance_at))) return "금액을 센 시각이 올바르지 않아요.";
