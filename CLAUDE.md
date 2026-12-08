@@ -30,8 +30,8 @@
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
 ## 권한 (`stores/permissions.ts`, `lib/access.ts`, 라우트 `meta.requires`)
-- 권한은 `자원:동작`(`kpi:read`·`calendar:read`·`analysis:read`·`payments:read`·`checklist:read`·`checklist:approve`·`history:read`·`plan:write`). `admin`·`dashboard` 키는 전부, `partner` 키는 관리자가 MCP(`set_partner_permission`)로 준 것만 가진다. 화면은 로그인 직후 `GET /spend/permissions`를 받아 스토어에 두고 **어디서나 `perms.can("calendar:read")` 한 함수로 묻는다**(여럿 중 하나면 `canAny`). 서버도 같은 규칙으로 데이터 API를 막고 응답을 권한만큼만 준다(가맹점·카드·입금 계좌·잔액을 가림) — 화면 숨김은 편의일 뿐 보안이 아니다.
-- **화면 접근은 라우트 `meta.requires`(권한 중 하나)에 적는다**(`router.ts`). 가드가 못 여는 화면을 `landingRoute`(열 수 있는 첫 화면)로 보내고, 갈 곳이 없으면 `/no-access`. 헤더(`AppHeader`)의 이동 아이콘·돌아가기도 `canOpenRoute`가 같은 `meta`로 정한다 — 새 화면을 만들면 `meta.requires`만 적으면 메뉴·가드가 따라온다. 로그인 확인은 `/spend/permissions`. 서버가 먼저 배포돼야 한다.
+- 권한은 `자원:동작`(`kpi:read`·**캘린더 층별 `calendar:spend`·`income`·`loan`·`fixed`·`card`**·`analysis:read`·`payments:read`·`checklist:read`·`checklist:approve`·`history:read`·`plan:write`). `admin`·`dashboard` 키는 전부, `partner` 키는 관리자가 MCP(`set_partner_permission`)로 준 것만 가진다. 화면은 로그인 직후 `GET /spend/permissions`를 받아 스토어에 두고 **어디서나 `perms.can("calendar:read")` 한 함수로 묻는다**(여럿 중 하나면 `canAny`). 서버도 같은 규칙으로 데이터 API를 막고 응답을 권한만큼만 준다(가맹점·카드·입금 계좌·잔액을 가림) — 화면 숨김은 편의일 뿐 보안이 아니다.
+- **캘린더는 층 권한이 있는 층만 칩·일정으로 보이고**(`SpendCalendar`: `layers`/`allowed`/`shown`), 지출은 `calendar:spend`가 있을 때만 받으며(날짜별 합계), 건별 "결제 N건 보기"는 `payments:read`가 있을 때만. **화면 접근은 라우트 `meta.requires`(권한 중 하나)에 적는다**(`router.ts`). 가드가 못 여는 화면을 `landingRoute`(열 수 있는 첫 화면)로 보내고, 갈 곳이 없으면 `/no-access`. 헤더(`AppHeader`)의 이동 아이콘·돌아가기도 `canOpenRoute`가 같은 `meta`로 정한다 — 새 화면을 만들면 `meta.requires`만 적으면 메뉴·가드가 따라온다. 로그인 확인은 `/spend/permissions`. 서버가 먼저 배포돼야 한다.
 
 ## 분석 (`/analysis`)·대시보드 구성
 - 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.

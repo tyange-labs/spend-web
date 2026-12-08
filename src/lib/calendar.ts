@@ -14,6 +14,9 @@ export const LAYERS: { id: LayerId; label: string; color: string }[] = [
   { id: "card", label: "카드대금", color: "var(--cal-card)" },
 ];
 
+/** 캘린더 층 권한(`calendar:<층>`) 전부. 이 중 하나만 있어도 캘린더를 열 수 있다. */
+export const CALENDAR_PERMS = LAYERS.map((l) => `calendar:${l.id}`);
+
 /** 일정이 어느 층인지: 일정에 `layer`가 있으면 그것, 없으면 입금=수입, 알림 전용(info)=원리금, 제목에 '카드'가 있는 지출=카드대금, 나머지 지출=고정비용. */
 export function layerOfItem(item: Pick<PlanItem, "kind" | "title" | "layer">): Exclude<LayerId, "spend"> {
   if (item.layer) return item.layer;

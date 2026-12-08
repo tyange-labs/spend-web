@@ -33,18 +33,22 @@ try { Object.assign(on.value, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } 
 watch(on, (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 불가 */ } }, { deep: true });
 
 const weeks = computed(() => monthGrid(month.value));
-const entries = computed(() => { const r = gridRange(month.value); return calendarEntries(plan.value, spends.value, r.from, r.to, today); });
-const byDay = computed(() => groupEntries(entries.value, on.value));
+// 이 키에 열린 층만 보인다(층 권한 `calendar:<층>`). 지출은 날짜별 합계만 받고, 건별 목록은 결제 내역 권한이 있을 때만.
+const layers = computed(() => LAYERS.filter((l) => perms.can(`calendar:${l.id}`)));
+const allowed = computed(() => Object.fromEntries(LAYERS.map((l) => [l.id, perms.can(`calendar:${l.id}`)])) as Record<LayerId, boolean>);
+const shown = computed(() => Object.fromEntries(LAYERS.map((l) => [l.id, on.value[l.id] && allowed.value[l.id]])) as Record<LayerId, boolean>);
+const entries = computed(() => { const r = gridRange(month.value); return calendarEntries(plan.value, allowed.value.spend ? spends.value : [], r.from, r.to, today); });
+const byDay = computed(() => groupEntries(entries.value, shown.value));
 const totals = computed(() => layerTotals(entries.value, month.value));
 const dayList = computed(() => byDay.value.get(selected.value) ?? []);
-const dayPayments = computed(() => (on.value.spend ? spends.value.filter((s) => dayOf(s) === selected.value).sort((a, b) => a.spent_at.localeCompare(b.spent_at)) : []));
+const dayPayments = computed(() => (shown.value.spend && perms.can('payments:read') ? spends.value.filter((s) => dayOf(s) === selected.value).sort((a, b) => a.spent_at.localeCompare(b.spent_at)) : []));
 
 async function load() {
   loading.value = true;
   error.value = null;
   try {
     const r = gridRange(month.value);
-    const [p, s] = await Promise.all([plan.value ? Promise.resolve(plan.value) : getPlan().catch(() => null), getSpends({ start: r.from, endExclusive: r.to, label: "" })]);
+    const [p, s] = await Promise.all([plan.value ? Promise.resolve(plan.value) : getPlan().catch(() => null), allowed.value.spend ? getSpends({ start: r.from, endExclusive: r.to, label: "" }) : Promise.resolve([] as Spend[])]);
     plan.value = p;
     spends.value = s;
   } catch (e) {
@@ -90,7 +94,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
 
     <div class="flex flex-wrap gap-2" role="group" aria-label="표시할 항목">
       <button
-        v-for="l in LAYERS" :key="l.id" type="button" :aria-pressed="on[l.id]"
+        v-for="l in layers" :key="l.id" type="button" :aria-pressed="on[l.id]"
         :class="cn('inline-flex items-center gap-2 rounded-full border py-1.5 pr-3 pl-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none', on[l.id] ? 'text-foreground bg-card' : 'text-muted-foreground')"
         :style="{ borderColor: on[l.id] ? l.color : undefined }" @click="toggle(l.id)"
       >

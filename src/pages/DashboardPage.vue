@@ -4,6 +4,7 @@ import { CalendarClock, CreditCard, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
+import { CALENDAR_PERMS } from "@/lib/calendar";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AppHeader from "@/components/AppHeader.vue";
@@ -91,7 +92,7 @@ const lowSub = computed(() => {
               </section>
             </Reveal>
 
-            <Reveal v-if="perms.can('calendar:read')" :index="2"><SpendCalendar /></Reveal>
+            <Reveal v-if="perms.canAny(CALENDAR_PERMS)" :index="2"><SpendCalendar /></Reveal>
           </template>
         </div>
       </CrossfadeSwap>
