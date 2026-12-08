@@ -36,7 +36,7 @@ async function submit() {
   <div class="grid min-h-screen place-items-center px-4">
     <Card class="w-full max-w-sm shadow-xs">
       <CardHeader>
-        <CardTitle>소비 대시보드</CardTitle>
+        <CardTitle>돈 대시보드</CardTitle>
         <CardDescription>API 키 또는 tyange-cms 계정으로 로그인하세요.</CardDescription>
       </CardHeader>
       <CardContent>

@@ -29,3 +29,8 @@
 - 누름 반응: `Button` 기본 클래스에 `tl-press`. 결제 내역에는 `ScrollTopButton`.
 - 확인 방법(`docs/verifying-motion.md`): 모의 응답 지연을 늘리고 프레임마다 뼈대·내용의 유효 불투명도 합이 1 이상인지 잰다(둘 다 낮은 프레임 = 깜빡임). 이번 측정에서 합은 1.25 → 1.0, 깜빡이는 프레임 0.
 
+## 주소 (2026-12-08 변경)
+- 서비스 주소는 **`https://money.tyange.com`**(범용 이름으로 변경). 옛 `spend.tyange.com`은 새 주소로 301 이동(`deploy/nginx-spend.tyange.com.redirect.conf`)하며 한동안 유지한다. 서버 폴더 `/home/ubuntu/spend-web`과 저장소 이름 `spend-web`, API 경로 `/spend`(단축어가 씀)는 그대로다.
+- nginx 설정 사본: `deploy/nginx-money.tyange.com.conf`(+ 옛 주소 이동). 서버 CORS에는 두 주소가 모두 들어 있다(tyange-cms-api `main.rs`).
+- 브라우저는 주소별로 저장 공간이 달라 주소를 옮기면 **API 키로 다시 로그인**해야 한다.
+

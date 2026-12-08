@@ -59,7 +59,7 @@ const lowSub = computed(() => {
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div class="flex items-center gap-2">
           <div class="bg-foreground text-background grid size-7 place-items-center rounded-md text-xs font-bold">₩</div>
-          <span class="text-sm font-semibold">소비 대시보드</span>
+          <span class="text-sm font-semibold">돈 대시보드</span>
         </div>
         <div class="flex items-center gap-2">
           <Button variant="ghost" size="icon" aria-label="결제 내역" @click="router.push({ name: 'payments' })"><List class="size-4" /></Button>

@@ -1,6 +1,6 @@
 # spend-web
 
-소비 대시보드 (Vue 3 + Vite + Tailwind 4 + shadcn-vue, Bun).
+돈 대시보드 (Vue 3 + Vite + Tailwind 4 + shadcn-vue, Bun).
 
 ```
 bun install
