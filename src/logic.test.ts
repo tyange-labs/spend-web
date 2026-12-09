@@ -54,12 +54,12 @@ const spend = (id: number, ymd: string, category: string, amount: number): Spend
 describe("aggregate", () => {
   const p = cycleOf(at("2026-12-15"));
   const spends = [
-    spend(1, "2026-12-09", "커피", 9999), // 주기 밖(전날)
+    spend(1, "2026-12-09", "카페", 9999), // 주기 밖(전날)
     spend(2, "2026-12-10", "편의점", 3000),
-    spend(3, "2026-12-10", "커피", 2000),
+    spend(3, "2026-12-10", "카페", 2000),
     spend(4, "2026-12-12", "편의점", 5000),
     spend(5, "2026-12-12", "쇼핑", 7000),
-    spend(6, "2027-01-10", "커피", 1), // 주기 밖(다음 주기 첫날)
+    spend(6, "2027-01-10", "카페", 1), // 주기 밖(다음 주기 첫날)
   ];
 
   it("기간 경계: 시작일 포함, 끝 날짜 미포함", () => {
@@ -69,7 +69,7 @@ describe("aggregate", () => {
   });
   it("카테고리별 총 소비: 많이 쓴 순, 비율, 건수. 쓰지 않은 카테고리는 없다", () => {
     const rows = categoryTotals(inPeriod(spends, p));
-    expect(rows.map((r) => [r.category, r.used, r.count])).toEqual([["편의점", 8000, 2], ["쇼핑", 7000, 1], ["커피", 2000, 1]]);
+    expect(rows.map((r) => [r.category, r.used, r.count])).toEqual([["편의점", 8000, 2], ["쇼핑", 7000, 1], ["카페", 2000, 1]]);
     expect(rows.map((r) => r.share)).toEqual([47, 41, 12]);
     expect(categoryTotals([])).toEqual([]);
   });
@@ -227,14 +227,14 @@ describe("일별·주별 전환용 계산", () => {
 describe("결제 내역 거르기·묶기", () => {
   const sp = (id: number, at: string, merchant: string, amount: number, category: string): Spend => ({ spend_id: id, spent_at: at, merchant, amount, card: "", category });
   const list = [
-    sp(3, "2026-12-08T09:29:00+09:00", "우지커피 구로지타워점", 3300, "커피"),
+    sp(3, "2026-12-08T09:29:00+09:00", "우지커피 구로지타워점", 3300, "카페"),
     sp(2, "2026-12-07T15:43:00+09:00", "지타워약국", 3000, "의료"),
-    sp(1, "2026-12-07T09:06:00+09:00", "우지커피 구로지타워", 2000, "커피"),
+    sp(1, "2026-12-07T09:06:00+09:00", "우지커피 구로지타워", 2000, "카페"),
   ];
   it("가맹점 검색은 대소문자를 가리지 않고, 카테고리와 함께 걸린다", () => {
     expect(filterPayments(list, { query: "우지", category: null }).map((s) => s.spend_id)).toEqual([3, 1]);
     expect(filterPayments(list, { query: "", category: "의료" }).map((s) => s.spend_id)).toEqual([2]);
-    expect(filterPayments(list, { query: "약국", category: "커피" })).toEqual([]);
+    expect(filterPayments(list, { query: "약국", category: "카페" })).toEqual([]);
     expect(filterPayments(list, { query: "  ", category: null })).toHaveLength(3);
     expect(filterPayments([sp(9, "2026-12-08T10:00:00+09:00", "GS25", 1, "편의점")], { query: "gs", category: null })).toHaveLength(1);
   });
@@ -248,12 +248,12 @@ describe("결제 내역 거르기·묶기", () => {
 describe("취소(음수) 결제", () => {
   const sp = (id: number, day: string, category: string, amount: number): Spend => ({ spend_id: id, spent_at: `${day}T12:00:00+09:00`, merchant: "m", amount, card: "", category });
   it("카테고리 순지출이 0 이하가 되면 도넛 목록에서 뺀다", () => {
-    const rows = categoryTotals([sp(1, "2026-12-07", "커피", 3000), sp(2, "2026-12-07", "커피", -3000), sp(3, "2026-12-07", "편의점", 2000), sp(4, "2026-12-07", "의료", -500)]);
+    const rows = categoryTotals([sp(1, "2026-12-07", "카페", 3000), sp(2, "2026-12-07", "카페", -3000), sp(3, "2026-12-07", "편의점", 2000), sp(4, "2026-12-07", "의료", -500)]);
     expect(rows.map((r) => r.category)).toEqual(["편의점"]);
     expect(rows[0]!.share).toBe(100);
   });
   it("취소는 하루·한 주·잔액 합계에서 빠진다", () => {
-    const s = [sp(1, "2026-12-07", "커피", 3000), sp(2, "2026-12-07", "커피", -1000)];
+    const s = [sp(1, "2026-12-07", "카페", 3000), sp(2, "2026-12-07", "카페", -1000)];
     expect(dayTotal(s, "2026-12-07")).toBe(2000);
     const plan = { cycle_start_day: 10, allowance_target: 0, kept: 10000, holding: 0, items: [], period_start: "2026-12-01", period_end: "2026-12-31" } as Plan;
     const series = balanceSeries(plan, s, customPeriod("2026-12-01", "2026-12-31"), "2026-12-07");
