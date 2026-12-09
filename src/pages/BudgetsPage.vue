@@ -33,7 +33,7 @@ const rows = computed(() => [...items.value, reserveItem.value]);
 const canWrite = computed(() => perms.can("budgets:write"));
 const totals = computed(() => budgetTotals(rows.value, inputs.value));
 // 고정비용은 입력칸이 아니라 계획(일정)에서 읽는 참고 합계라서 예산 저장에 영향이 없다.
-const showFixed = computed(() => perms.canAny(["calendar:loan", "calendar:fixed"]));
+const showFixed = computed(() => perms.can("calendar:fixed"));
 const fixed = computed(() => nextCycleFixedCosts(plan.value, new Date()));
 const dirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
 

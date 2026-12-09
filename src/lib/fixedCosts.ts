@@ -11,14 +11,14 @@ export interface FixedCosts {
   total: number;
 }
 
-/** 다음 월급 주기에 나가는 원리금·고정비용의 합. 카드대금은 지난 소비의 결제라서 뺀다. 예산 입력에는 영향이 없다. */
+/** 다음 월급 주기에 나가는 고정비용의 합. 원리금(대출)은 출납 체크리스트에서 따로 다루므로 뺀다(2026-12-09 사용자 요청). 카드대금은 지난 소비의 결제라서 뺀다. 예산 입력에는 영향이 없다. */
 export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
   const period = cycleOf(new Date(`${cycleOf(now, plan?.cycle_start_day ?? 10).endExclusive}T12:00:00+09:00`), plan?.cycle_start_day ?? 10);
   const byTitle = new Map<string, number>();
   if (plan) {
     for (const o of occurrences(plan, period.start, period.endExclusive)) {
       const layer = layerOfItem(o);
-      if (layer !== "loan" && layer !== "fixed") continue;
+      if (layer !== "fixed") continue;
       byTitle.set(o.title, (byTitle.get(o.title) ?? 0) + o.face);
     }
   }
@@ -27,14 +27,13 @@ export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
 }
 
 const CATEGORY_RULES: [string, RegExp][] = [
-  ["원리금", /원리금|이자|대출|마통/],
   ["보험료", /보험/],
   ["구독 비용", /구독|멤버십|iCloud|1Password|AWS|넷플릭스|유튜브|Spotify|ChatGPT|Claude/i],
   ["통신비", /통신|KT|SKT|LGU/i],
   ["공과금", /전기|가스|수도|관리비/],
 ];
 
-/** 고정비용 이름을 큰 분류로: 원리금·보험료·구독 비용·통신비·공과금, 어디에도 안 맞으면 기타. */
+/** 고정비용 이름을 큰 분류로: 보험료·구독 비용·통신비·공과금, 어디에도 안 맞으면 기타. */
 export function fixedCategoryOf(title: string): string {
   return CATEGORY_RULES.find(([, re]) => re.test(title))?.[0] ?? "기타";
 }
