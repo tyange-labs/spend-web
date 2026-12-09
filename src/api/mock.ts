@@ -1,4 +1,4 @@
-import type { Checklist, Notices, Recommendations, Reserve, ReportDetail, Limit, Plan, Spend } from "@/api/types";
+import type { Checklist, Notices, Recommendations, ReportDetail, Limit, Plan, Spend } from "@/api/types";
 import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
 
 /**
@@ -43,6 +43,7 @@ export function mockPlan(now: Date): Plan {
     items: [
       { date: day(3), title: "월급", amount: 1_200_000, kind: "income", repeat: "monthly" },
       { date: day(8), title: "카드 결제", amount: -820_000, kind: "expense" },
+      { date: day(2), title: "대출 원리금", amount: 300_000, kind: "info", repeat: "monthly" },
       { date: day(13), title: "보험료", amount: -50_000, kind: "expense", repeat: "monthly" },
       { date: day(18), title: "후원금", amount: -1_000, kind: "expense" },
     ],
@@ -60,15 +61,10 @@ export function mockChecklist(from: string, to: string): Checklist {
     { key: "다 이자|2026-12-14", title: "다 이자", amount: 230_000, day: "2026-12-14" },
   ].filter((i) => i.day >= from && i.day <= to);
   return {
-    can_approve: true, me: "나",
+    can_approve: true, me: null, simple: true,
     items: all.map((i) => {
-      const mine = mockApproved.has(i.key);
-      const other = i.key.startsWith("가");
-      return {
-        key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null,
-        approvals: [{ label: "나", at: mine ? "2026-12-01T10:00:00+09:00" : null }, { label: "상대", at: other ? "2026-12-01T11:00:00+09:00" : null }],
-        confirmed: mine && other, approved_by_me: mine,
-      };
+      const checked = mockApproved.has(i.key);
+      return { key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null, approvals: [], confirmed: checked, approved_by_me: checked };
     }),
   };
 }
@@ -90,5 +86,4 @@ export const mockRecommendations = (): Recommendations => ({
   ],
   reserve_suggested: 20_000, reserve_current: 40_000,
 });
-export const mockReserve = (): Reserve => ({ set: true, limit: 40_000, used: 12_500, remaining: 27_500, uses: [{ category: "편의점", amount: 10_000 }, { category: "미분류", amount: 2_500 }] });
 export const mockNotices = (): Notices => ({ report: { report_id: 2, title: "11/10~12/9 소비 평가", cycle_start: "2026-11-10", cycle_end: "2026-12-09" }, budget: true });

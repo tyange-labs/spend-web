@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { getRecommendation, getReserve, putLimits } from "@/api/spend";
-import type { Recommendations, RecommendationItem, Reserve } from "@/api/types";
+import { getPlan, getRecommendation, putLimits } from "@/api/spend";
+import type { Plan, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
+import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -15,7 +16,7 @@ import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
-const reserve = ref<Reserve | null>(null);
+const plan = ref<Plan | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
@@ -28,15 +29,18 @@ const reserveItem = computed<RecommendationItem>(() => ({ category: "예비비",
 const rows = computed(() => [...items.value, reserveItem.value]);
 const canWrite = computed(() => perms.can("budgets:write"));
 const totals = computed(() => budgetTotals(rows.value, inputs.value));
+// 고정비용은 입력칸이 아니라 계획(일정)에서 읽는 참고 합계라서 예산 저장에 영향이 없다.
+const showFixed = computed(() => perms.canAny(["calendar:loan", "calendar:fixed"]));
+const fixed = computed(() => nextCycleFixedCosts(plan.value, new Date()));
 const dirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
 
 async function load() {
   loading.value = true;
   error.value = null;
   try {
-    const [rec, res] = await Promise.all([getRecommendation(), getReserve()]);
+    const rec = await getRecommendation();
     data.value = rec;
-    reserve.value = res;
+    plan.value = showFixed.value ? await getPlan().catch(() => null) : null;
     inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
@@ -76,9 +80,11 @@ async function save() {
             <CardContent class="space-y-1 p-4">
               <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
-              <template v-if="reserve?.set">
-                <div class="text-muted-foreground pt-3 text-xs">예비비 잔여</div>
-                <div class="tabular text-xl font-semibold tracking-tight" :class="reserve.remaining < 0 ? 'text-destructive' : ''">{{ won(reserve.remaining) }}</div>
+              <template v-if="showFixed">
+                <div class="text-muted-foreground pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></div>
+                <div class="tabular text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</div>
+                <div class="py-3"><div class="border-t" /></div>
+                <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
               </template>
             </CardContent>
           </Card>
