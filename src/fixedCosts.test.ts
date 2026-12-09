@@ -21,6 +21,8 @@ describe("다음 주기 고정비용", () => {
     expect(r.period.start).toBe("2026-12-10");
     expect(r.items).toEqual([{ title: "보험료", amount: 60_000 }, { title: "이번 주기만", amount: 9_000 }]);
     expect(r.total).toBe(69_000);
+    // 상세는 결제일 순
+    expect(r.rows).toEqual([{ date: "2026-12-20", title: "이번 주기만", amount: 9_000 }, { date: "2026-12-21", title: "보험료", amount: 60_000 }]);
   });
   it("주기 중간이면 그 다음 주기(다음 달)를 본다. 원리금·카드대금·수입은 빼고 한 번뿐인 일정은 그 주기에 있을 때만 센다", () => {
     const r = nextCycleFixedCosts(plan, new Date("2026-12-20T12:00:00+09:00"));
