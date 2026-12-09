@@ -75,16 +75,14 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         <Button variant="outline" size="sm" class="ml-3" @click="load()">다시 시도</Button>
       </div>
 
-      <Card v-if="items.length">
-        <CardContent class="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div>
-            <div class="text-muted-foreground text-xs">이번 달 확정</div>
-            <div class="tabular text-lg font-semibold">{{ sum.confirmed }} / {{ sum.total }}건 <span class="text-muted-foreground text-sm font-normal">· {{ won(sum.confirmedAmount) }} / {{ won(sum.amount) }}</span></div>
-          </div>
-          <div v-if="sum.overdue" class="text-destructive flex items-center gap-1.5 text-sm"><TriangleAlert class="size-4" />확인이 필요한 건 {{ sum.overdue }}건</div>
-          <div v-else-if="sum.confirmed === sum.total" class="text-success text-sm">모두 확정됐어요</div>
-        </CardContent>
-      </Card>
+      <div v-if="items.length" class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div>
+          <div class="text-muted-foreground text-xs">이번 달 확정</div>
+          <div class="tabular text-lg font-semibold">{{ sum.confirmed }} / {{ sum.total }}건 <span class="text-muted-foreground text-sm font-normal">· {{ won(sum.confirmedAmount) }} / {{ won(sum.amount) }}</span></div>
+        </div>
+        <div v-if="sum.overdue" class="text-destructive flex items-center gap-1.5 text-sm"><TriangleAlert class="size-4" />확인이 필요한 건 {{ sum.overdue }}건</div>
+        <div v-else-if="sum.confirmed === sum.total" class="text-success text-sm">모두 확정됐어요</div>
+      </div>
 
       <p v-if="data && !data.can_approve" class="text-muted-foreground bg-muted rounded-lg p-3 text-xs">이 키는 승인자로 등록되지 않아 목록만 볼 수 있어요.</p>
 
