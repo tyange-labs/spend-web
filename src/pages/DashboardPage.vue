@@ -61,8 +61,8 @@ const lowSub = computed(() => {
 
           <Reveal v-if="!d.error.value && !d.plan.value" :index="1">
             <div class="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm">
-              <span>아직 돈 계획이 없어요. 보는 기간과 그 기간 시작 때 가진 돈을 넣으면 "남은 돈"이 보여요.</span>
-              <Button v-if="perms.can('plan:write')" size="sm" @click="router.push({ name: 'plan' })">계획 입력</Button>
+              <span>아직 예산이 없어요.</span>
+              <Button v-if="perms.can('plan:write')" size="sm" @click="router.push({ name: 'budgets' })">예산 설정</Button>
             </div>
           </Reveal>
 
