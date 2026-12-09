@@ -142,15 +142,6 @@ export interface Recommendations {
   reserve_current: number | null;
 }
 
-/** 이번 달 예비비 현황. set=false면 한도가 없다. */
-export interface Reserve {
-  set: boolean;
-  limit: number;
-  used: number;
-  remaining: number;
-  uses: { category: string; amount: number }[];
-}
-
 export interface Notices {
   /** 주기 첫날이면 직전 주기 평가 보고서 */
   report: { report_id: number; title: string; cycle_start: string; cycle_end: string } | null;

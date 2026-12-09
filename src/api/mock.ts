@@ -1,4 +1,4 @@
-import type { Checklist, Notices, Recommendations, Reserve, ReportDetail, Limit, Plan, Spend } from "@/api/types";
+import type { Checklist, Notices, Recommendations, ReportDetail, Limit, Plan, Spend } from "@/api/types";
 import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
 
 /**
@@ -90,5 +90,4 @@ export const mockRecommendations = (): Recommendations => ({
   ],
   reserve_suggested: 20_000, reserve_current: 40_000,
 });
-export const mockReserve = (): Reserve => ({ set: true, limit: 40_000, used: 12_500, remaining: 27_500, uses: [{ category: "편의점", amount: 10_000 }, { category: "미분류", amount: 2_500 }] });
 export const mockNotices = (): Notices => ({ report: { report_id: 2, title: "11/10~12/9 소비 평가", cycle_start: "2026-11-10", cycle_end: "2026-12-09" }, budget: true });

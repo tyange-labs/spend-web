@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { getRecommendation, getReserve, putLimits } from "@/api/spend";
-import type { Recommendations, RecommendationItem, Reserve } from "@/api/types";
+import { getRecommendation, putLimits } from "@/api/spend";
+import type { Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,7 +15,6 @@ import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
-const reserve = ref<Reserve | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
@@ -34,9 +33,8 @@ async function load() {
   loading.value = true;
   error.value = null;
   try {
-    const [rec, res] = await Promise.all([getRecommendation(), getReserve()]);
+    const rec = await getRecommendation();
     data.value = rec;
-    reserve.value = res;
     inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
@@ -76,10 +74,6 @@ async function save() {
             <CardContent class="space-y-1 p-4">
               <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
-              <template v-if="reserve?.set">
-                <div class="text-muted-foreground pt-3 text-xs">예비비 잔여</div>
-                <div class="tabular text-xl font-semibold tracking-tight" :class="reserve.remaining < 0 ? 'text-destructive' : ''">{{ won(reserve.remaining) }}</div>
-              </template>
             </CardContent>
           </Card>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
