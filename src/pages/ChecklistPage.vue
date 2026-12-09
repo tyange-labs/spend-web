@@ -70,8 +70,8 @@ function pick(key: string) {
 const pickAll = () => { selected.value = allSelected.value ? new Set() : new Set(items.value.map((i) => i.key)); };
 async function copy() {
   const text = depositText(picked.value);
-  if (!text) return toast.error("선택한 항목에 입금 계좌가 없어요");
-  if (await copyText(text)) toast.success("입금 계좌와 금액을 복사했어요");
+  if (!text) return;
+  if (await copyText(text)) toast.success("입금 안내를 복사했어요");
   else toast.error("복사하지 못했어요");
 }
 /** 선택 중 확인 전이 하나라도 있으면 그것들을 확인 완료로, 모두 확인된 상태면 확인을 취소한다. */

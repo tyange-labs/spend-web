@@ -23,13 +23,15 @@ describe("checklist", () => {
 });
 
 describe("입금 정보 복사 문구", () => {
-  it("같은 계좌는 금액을 합치고 큰 금액 순으로 한 줄씩, 계좌 없는 항목은 뺀다", () => {
+  it("계좌별로 내역을 적고 끝에 총합과 계좌를 붙이며, 계좌 없는 항목은 입금 필요 없음으로 적는다", () => {
     const items = [
-      { pay_to: "가은행 000-00-0000", amount: 300_000 }, { pay_to: "나은행 111-11-1111", amount: 200_000 },
-      { pay_to: "가은행 000-00-0000", amount: 50_000 }, { pay_to: null, amount: 9_000 }, { pay_to: "  ", amount: 1_000 },
+      { title: "가 원리금", pay_to: "가은행 000-00-0000", amount: 300_000 }, { title: "나 원리금", pay_to: "나은행 111-11-1111", amount: 200_000 },
+      { title: "가 이자", pay_to: "가은행 000-00-0000", amount: 50_000 }, { title: "다 마통 이자", pay_to: null, amount: 9_000 },
     ];
-    expect(depositText(items)).toBe("가은행 000-00-0000 350,000원\n나은행 111-11-1111 200,000원");
+    expect(depositText(items)).toBe(
+      "가 원리금 300,000원\n가 이자 50,000원\n총 350,000원을 가은행 000-00-0000 계좌로 입금\n\n나 원리금 200,000원\n총 200,000원을 나은행 111-11-1111 계좌로 입금\n\n다 마통 이자 9,000원 → 입금 필요 없음",
+    );
     expect(depositText([])).toBe("");
-    expect(depositText([{ pay_to: null, amount: 5_000 }])).toBe("");
+    expect(depositText([{ title: "다 마통 이자", pay_to: "  ", amount: 5_000 }])).toBe("다 마통 이자 5,000원 → 입금 필요 없음");
   });
 });
