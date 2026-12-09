@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePermissions } from "@/stores/permissions";
 
-import { Check, ChevronLeft, ChevronRight, Circle, Copy, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
+import { Check, ChevronLeft, ChevronRight, Circle, Copy, Loader2Icon, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 
 import { toast } from "vue-sonner";
@@ -26,6 +26,8 @@ const perms = usePermissions();
 const loading = ref(true);
 const error = ref<string | null>(null);
 const busy = ref<string | null>(null);
+/** 서버 응답을 기다리는 회차(화면은 이미 바뀌었고, 줄 옆에 돌아가는 표시를 보인다) */
+const pending = ref<Set<string>>(new Set());
 
 /** `silent`이면 목록을 흐리게 하지 않고 조용히 다시 받는다(낙관적 갱신 뒤 서버 값으로 맞출 때). */
 async function load(silent = false) {
@@ -85,6 +87,7 @@ async function confirmPicked() {
   if (data.value) data.value = { ...data.value, items: data.value.items.map((i) => (keys.has(i.key) ? { ...i, confirmed: approve, approved_by_me: approve } : i)) };
   selected.value = new Set();
   busy.value = "bulk";
+  pending.value = keys;
   try {
     await Promise.all(targets.map((i) => setApproval(i.key, approve)));
     toast.success(approve ? "확인 완료했어요" : "확인을 취소했어요");
@@ -94,6 +97,7 @@ async function confirmPicked() {
     await load(true);
   } finally {
     busy.value = null;
+    pending.value = new Set();
   }
 }
 const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘", upcoming: "예정" } as const;
@@ -132,7 +136,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         </button>
         <div class="flex gap-2">
           <Button variant="outline" size="icon" aria-label="입금 계좌와 금액 복사" :disabled="!picked.length" @click="copy"><Copy class="size-4" /></Button>
-          <Button size="sm" :variant="confirmLabel === '확인 취소' ? 'outline' : 'default'" :disabled="!picked.length || !canApprove || busy === 'bulk'" @click="confirmPicked">{{ confirmLabel }}</Button>
+          <Button size="sm" :variant="confirmLabel === '확인 취소' ? 'outline' : 'default'" :disabled="!picked.length || !canApprove || busy === 'bulk'" @click="confirmPicked"><Loader2Icon v-if="busy === 'bulk'" class="size-4 animate-spin" />{{ busy === "bulk" ? "처리 중" : confirmLabel }}</Button>
         </div>
       </div>
 
@@ -141,7 +145,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
           <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg px-1 py-3 text-left" @click="pick(i.key)">
             <SquareCheck v-if="selected.has(i.key)" class="text-primary size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
             <span class="min-w-0 flex-1">
-              <span :class="cn('flex items-center gap-1.5 font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}<Check v-if="i.confirmed" class="text-success size-4 shrink-0 no-underline" /></span>
+              <span :class="cn('flex items-center gap-1.5 font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}<Loader2Icon v-if="pending.has(i.key)" class="text-muted-foreground size-4 shrink-0 animate-spin no-underline" /><Check v-else-if="i.confirmed" class="text-success size-4 shrink-0 no-underline" /></span>
               <span :class="cn('tabular block text-xs', !i.confirmed && stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</span>
             </span>
             <span :class="cn('tabular shrink-0 font-semibold', i.confirmed && 'text-muted-foreground')">{{ won(i.amount) }}</span>
