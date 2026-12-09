@@ -126,7 +126,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
       </div>
 
       <Card>
-        <CardContent class="flex min-h-48 flex-col gap-2 p-4">
+        <CardContent class="flex flex-col gap-2 p-4">
           <h2 class="text-sm font-semibold">{{ dayLabel(selected) }}<span v-if="selected === today" class="text-muted-foreground font-normal"> · 오늘</span></h2>
           <ul v-if="dayList.length" class="divide-y">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">
@@ -135,7 +135,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
               <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : e.layer === 'spend' && e.refund ? '+' : '−' }}{{ won(e.amount) }}</b>
             </li>
           </ul>
-          <p v-else class="text-muted-foreground flex flex-1 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
+          <p v-else class="text-muted-foreground flex min-h-32 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
         </CardContent>
       </Card>
     </div>
