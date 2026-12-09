@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { getPlan, getSpends } from "@/api/spend";
 import type { Plan, Spend } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { dayOf } from "@/lib/aggregate";
+
 import { calendarEntries, dayLabel, gridRange, groupEntries, LAYERS, layerTotals, monthGrid, monthOfDay, monthTitle, shiftMonth, type LayerId } from "@/lib/calendar";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import { cn } from "@/lib/utils";
 
-const router = useRouter();
 const perms = usePermissions();
 const route = useRoute();
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -41,7 +40,6 @@ const entries = computed(() => { const r = gridRange(month.value); return calend
 const byDay = computed(() => groupEntries(entries.value, shown.value));
 const totals = computed(() => layerTotals(entries.value, month.value));
 const dayList = computed(() => byDay.value.get(selected.value) ?? []);
-const dayPayments = computed(() => (shown.value.spend && perms.can('payments:read') ? spends.value.filter((s) => dayOf(s) === selected.value).sort((a, b) => a.spent_at.localeCompare(b.spent_at)) : []));
 
 async function load() {
   loading.value = true;
@@ -138,11 +136,6 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
             </li>
           </ul>
           <p v-else class="text-muted-foreground flex flex-1 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
-          <details v-if="dayPayments.length" class="text-muted-foreground text-xs">
-            <summary class="cursor-pointer py-1">결제 {{ dayPayments.length }}건 보기</summary>
-            <div v-for="s in dayPayments" :key="s.spend_id" class="flex justify-between gap-2 py-0.5"><span class="truncate">{{ s.spent_at.slice(11, 16) }} {{ s.merchant }}</span><span class="tabular">{{ won(s.amount) }}</span></div>
-          </details>
-          <Button v-if="dayPayments.length && perms.can('payments:read')" variant="outline" size="sm" class="w-full" @click="router.push({ name: 'payments', query: { day: selected } })">결제 내역 보기<ChevronRight class="size-4" /></Button>
         </CardContent>
       </Card>
     </div>
