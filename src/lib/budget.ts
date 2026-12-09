@@ -28,3 +28,23 @@ export function fillSuggested(items: RecommendationItem[], inputs: Record<string
   for (const it of items) if (it.suggested > 0) out[it.category] = String(it.suggested);
   return out;
 }
+
+export interface BudgetTotals {
+  /** 입력칸(예산안)에 적힌 금액의 합 — 비었거나 잘못된 칸은 0 */
+  needed: number;
+  /** 추천 금액의 합 */
+  suggested: number;
+  /** 지금 저장된 한도의 합 */
+  saved: number;
+}
+
+/** 카테고리별 월 예산을 모두 더한 값. `needed`가 화면의 "필요 예상 예산"이다. */
+export function budgetTotals(items: RecommendationItem[], inputs: Record<string, string>): BudgetTotals {
+  let needed = 0, suggested = 0, saved = 0;
+  for (const it of items) {
+    needed += parseLimit(inputs[it.category] ?? "") ?? 0;
+    suggested += it.suggested;
+    saved += it.current_limit ?? 0;
+  }
+  return { needed, suggested, saved };
+}

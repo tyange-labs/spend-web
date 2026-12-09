@@ -7,7 +7,7 @@ import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { budgetChanges, fillSuggested } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -23,6 +23,7 @@ const error = ref<string | null>(null);
 // 평균이 0이고 한도도 없는 카테고리는 보여 줄 것이 없다.
 const items = computed(() => (data.value?.items ?? []).filter((i) => i.average_monthly > 0 || i.current_limit !== null));
 const canWrite = computed(() => perms.can("budgets:write"));
+const totals = computed(() => budgetTotals(items.value, inputs.value));
 const dirty = computed(() => budgetChanges(items.value, inputs.value).changes.length > 0);
 
 async function load() {
@@ -67,6 +68,13 @@ const range = computed(() => (data.value ? `${data.value.window_start.slice(5).r
         <template #skeleton><SkeletonRows :count="5" row-height="3.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else-if="data" class="space-y-4">
+          <Card class="shadow-xs">
+            <CardContent class="space-y-1 p-4">
+              <div class="text-muted-foreground text-xs">필요 예상 예산 (월, 카테고리 예산안의 합)</div>
+              <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
+              <div class="text-muted-foreground tabular text-xs">추천 합계 {{ won(totals.suggested) }} · 저장된 한도 합계 {{ won(totals.saved) }}</div>
+            </CardContent>
+          </Card>
           <p class="text-muted-foreground tabular text-xs">기준 {{ range }} · 데이터가 덮는 날 {{ data.covered_days }}일 (90일에 가까울수록 믿을 만해요)</p>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
