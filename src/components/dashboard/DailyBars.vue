@@ -102,7 +102,7 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
 </script>
 
 <template>
-  <Card class="shadow-xs">
+  <Card class="h-full shadow-xs">
     <CardHeader>
       <div class="flex items-center justify-between gap-2">
         <CardTitle class="text-sm">{{ isWeek ? "주별 지출" : "일별 지출" }}</CardTitle>
