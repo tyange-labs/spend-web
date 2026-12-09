@@ -35,9 +35,12 @@ export function summarize(items: CheckItem[], today: string): CheckSummary {
   return s;
 }
 
-/** 복사할 입금 정보: "입금 계좌 금액". 계좌가 없으면 금액만. */
-export function depositText(item: Pick<CheckItem, "pay_to" | "amount">): string {
-  const amount = `${item.amount.toLocaleString("ko-KR")}원`;
-  const to = item.pay_to?.trim();
-  return to ? `${to} ${amount}` : amount;
+/** 복사할 입금 정보: 입금 계좌별로 금액을 합쳐 "입금계좌 금액원"을 한 줄씩(큰 금액 먼저). 계좌가 없는 항목은 뺀다. */
+export function depositText(items: Pick<CheckItem, "pay_to" | "amount">[]): string {
+  const byAccount = new Map<string, number>();
+  for (const i of items) {
+    const to = i.pay_to?.trim();
+    if (to) byAccount.set(to, (byAccount.get(to) ?? 0) + i.amount);
+  }
+  return [...byAccount].sort((a, b) => b[1] - a[1]).map(([to, amount]) => `${to} ${amount.toLocaleString("ko-KR")}원`).join("\n");
 }

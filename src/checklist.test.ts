@@ -23,9 +23,13 @@ describe("checklist", () => {
 });
 
 describe("입금 정보 복사 문구", () => {
-  it("계좌와 금액을 이어 붙이고, 계좌가 없으면 금액만", () => {
-    expect(depositText({ pay_to: "가은행 000-00-0000", amount: 204_400 })).toBe("가은행 000-00-0000 204,400원");
-    expect(depositText({ pay_to: null, amount: 5_000 })).toBe("5,000원");
-    expect(depositText({ pay_to: "  ", amount: 5_000 })).toBe("5,000원");
+  it("같은 계좌는 금액을 합치고 큰 금액 순으로 한 줄씩, 계좌 없는 항목은 뺀다", () => {
+    const items = [
+      { pay_to: "가은행 000-00-0000", amount: 300_000 }, { pay_to: "나은행 111-11-1111", amount: 200_000 },
+      { pay_to: "가은행 000-00-0000", amount: 50_000 }, { pay_to: null, amount: 9_000 }, { pay_to: "  ", amount: 1_000 },
+    ];
+    expect(depositText(items)).toBe("가은행 000-00-0000 350,000원\n나은행 111-11-1111 200,000원");
+    expect(depositText([])).toBe("");
+    expect(depositText([{ pay_to: null, amount: 5_000 }])).toBe("");
   });
 });

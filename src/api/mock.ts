@@ -64,7 +64,7 @@ export function mockChecklist(from: string, to: string): Checklist {
     can_approve: true, me: null, simple: true,
     items: all.map((i) => {
       const checked = mockApproved.has(i.key);
-      return { key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null, approvals: [], confirmed: checked, approved_by_me: checked };
+      return { key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("다") ? "나은행 111-111" : "가은행 000-000", approvals: [], confirmed: checked, approved_by_me: checked };
     }),
   };
 }
