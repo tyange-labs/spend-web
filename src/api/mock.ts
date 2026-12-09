@@ -61,15 +61,10 @@ export function mockChecklist(from: string, to: string): Checklist {
     { key: "다 이자|2026-12-14", title: "다 이자", amount: 230_000, day: "2026-12-14" },
   ].filter((i) => i.day >= from && i.day <= to);
   return {
-    can_approve: true, me: "나",
+    can_approve: true, me: null, simple: true,
     items: all.map((i) => {
-      const mine = mockApproved.has(i.key);
-      const other = i.key.startsWith("가");
-      return {
-        key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null,
-        approvals: [{ label: "나", at: mine ? "2026-12-01T10:00:00+09:00" : null }, { label: "상대", at: other ? "2026-12-01T11:00:00+09:00" : null }],
-        confirmed: mine && other, approved_by_me: mine,
-      };
+      const checked = mockApproved.has(i.key);
+      return { key: i.key, title: i.title, amount: i.amount, nominal: i.day, actual: i.day, pay_to: i.key.startsWith("나") ? "은행 000-000" : null, approvals: [], confirmed: checked, approved_by_me: checked };
     }),
   };
 }

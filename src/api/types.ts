@@ -65,6 +65,8 @@ export interface Checklist {
   items: CheckItem[];
   can_approve: boolean;
   me: string | null;
+  /** true면 한 사람이 체크만 하는 단순 방식(approvals 없음, confirmed = 체크됨) */
+  simple?: boolean;
 }
 
 /** 서버가 남긴 변경 기록 한 줄. 금액 같은 값은 싣지 않는다. */

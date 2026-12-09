@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePermissions } from "@/stores/permissions";
 
-import { Check, ChevronLeft, ChevronRight, Circle, TriangleAlert } from "@lucide/vue";
+import { Check, ChevronLeft, ChevronRight, Circle, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 
 import { toast } from "vue-sonner";
@@ -49,7 +49,7 @@ async function toggle(item: CheckItem) {
   try {
     await setApproval(item.key, !item.approved_by_me);
     await load();
-    toast.success(item.approved_by_me ? "승인을 거뒀어요" : "승인했어요");
+    toast.success(data.value?.simple ? (item.approved_by_me ? "체크를 풀었어요" : "체크했어요") : item.approved_by_me ? "승인을 거뒀어요" : "승인했어요");
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "처리하지 못했어요");
   } finally {
@@ -77,16 +77,32 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
 
       <div v-if="items.length" class="flex flex-wrap items-center justify-between gap-3 px-1">
         <div>
-          <div class="text-muted-foreground text-xs">이번 달 확정</div>
+          <div class="text-muted-foreground text-xs">이번 달 체크</div>
           <div class="tabular text-lg font-semibold">{{ sum.confirmed }} / {{ sum.total }}건 <span class="text-muted-foreground text-sm font-normal">· {{ won(sum.confirmedAmount) }} / {{ won(sum.amount) }}</span></div>
         </div>
         <div v-if="sum.overdue" class="text-destructive flex items-center gap-1.5 text-sm"><TriangleAlert class="size-4" />확인이 필요한 건 {{ sum.overdue }}건</div>
         <div v-else-if="sum.confirmed === sum.total" class="text-success text-sm">모두 확정됐어요</div>
       </div>
 
-      <p v-if="data && !data.can_approve" class="text-muted-foreground bg-muted rounded-lg p-3 text-xs">이 키는 승인자로 등록되지 않아 목록만 볼 수 있어요.</p>
+      <p v-if="data && !data.simple && !data.can_approve" class="text-muted-foreground bg-muted rounded-lg p-3 text-xs">이 키는 승인자로 등록되지 않아 목록만 볼 수 있어요.</p>
 
-      <ul :class="cn('space-y-2 transition-opacity', loading && 'opacity-60')">
+      <ul v-if="data?.simple" :class="cn('divide-y transition-opacity', loading && 'opacity-60')">
+        <li v-for="i in items" :key="i.key">
+          <button
+            type="button" :disabled="busy === i.key || !(data.can_approve && perms.can('checklist:approve'))"
+            class="hover:bg-accent/40 flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left disabled:cursor-default" @click="toggle(i)"
+          >
+            <SquareCheck v-if="i.confirmed" class="text-success size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
+            <span class="min-w-0 flex-1">
+              <span :class="cn('block font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}</span>
+              <span :class="cn('tabular block text-xs', stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</span>
+            </span>
+            <span :class="cn('tabular shrink-0 font-semibold', i.confirmed && 'text-muted-foreground')">{{ won(i.amount) }}</span>
+          </button>
+        </li>
+      </ul>
+
+      <ul v-else :class="cn('space-y-2 transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
           <Card :class="cn(i.confirmed && 'border-success/40')">
             <CardContent class="space-y-3 p-4">
