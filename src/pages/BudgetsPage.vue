@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { getRecommendation, putLimits } from "@/api/spend";
-import type { Recommendations } from "@/api/types";
+import { getRecommendation, getReserve, putLimits } from "@/api/spend";
+import type { Recommendations, RecommendationItem, Reserve } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { budgetChanges, fillSuggested } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -15,6 +15,7 @@ import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
+const reserve = ref<Reserve | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
@@ -22,15 +23,21 @@ const error = ref<string | null>(null);
 
 // 평균이 0이고 한도도 없는 카테고리는 보여 줄 것이 없다.
 const items = computed(() => (data.value?.items ?? []).filter((i) => i.average_monthly > 0 || i.current_limit !== null));
+// 예비비는 카테고리 줄 맨 끝에 붙는 한 줄이다(저장·합계 계산은 다른 카테고리와 같다).
+const reserveItem = computed<RecommendationItem>(() => ({ category: "예비비", average_monthly: 0, suggested: data.value?.reserve_suggested ?? 0, current_limit: data.value?.reserve_current ?? null }));
+const rows = computed(() => [...items.value, reserveItem.value]);
 const canWrite = computed(() => perms.can("budgets:write"));
-const dirty = computed(() => budgetChanges(items.value, inputs.value).changes.length > 0);
+const totals = computed(() => budgetTotals(rows.value, inputs.value));
+const dirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
 
 async function load() {
   loading.value = true;
   error.value = null;
   try {
-    data.value = await getRecommendation();
-    inputs.value = Object.fromEntries(data.value.items.map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
+    const [rec, res] = await Promise.all([getRecommendation(), getReserve()]);
+    data.value = rec;
+    reserve.value = res;
+    inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -39,9 +46,9 @@ async function load() {
 }
 onMounted(load);
 
-const fill = () => { inputs.value = fillSuggested(items.value, inputs.value); };
+const fill = () => { inputs.value = fillSuggested(rows.value, inputs.value); };
 async function save() {
-  const { changes, invalid } = budgetChanges(items.value, inputs.value);
+  const { changes, invalid } = budgetChanges(rows.value, inputs.value);
   if (invalid) return toast.error(`${invalid} 금액을 확인해 주세요(1원 이상 숫자)`);
   if (!changes.length) return toast.message("바뀐 예산이 없어요");
   saving.value = true;
@@ -55,19 +62,26 @@ async function save() {
     saving.value = false;
   }
 }
-const range = computed(() => (data.value ? `${data.value.window_start.slice(5).replace("-", "/")} ~ ${data.value.window_end.slice(5).replace("-", "/")}` : ""));
 </script>
 
 <template>
   <div class="min-h-screen">
     <AppHeader title="예산" back="analysis" />
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <p class="text-muted-foreground text-sm">카테고리별 월 예산은 고정 금액이에요. 최근 소비 평균에 10% 여유를 더해 5천 원 단위로 추천해요.</p>
       <CrossfadeSwap :loading="loading">
         <template #skeleton><SkeletonRows :count="5" row-height="3.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else-if="data" class="space-y-4">
-          <p class="text-muted-foreground tabular text-xs">기준 {{ range }} · 데이터가 덮는 날 {{ data.covered_days }}일 (90일에 가까울수록 믿을 만해요)</p>
+          <Card class="shadow-xs">
+            <CardContent class="space-y-1 p-4">
+              <div class="text-muted-foreground text-xs">필요 예상 예산</div>
+              <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
+              <template v-if="reserve?.set">
+                <div class="text-muted-foreground pt-3 text-xs">예비비 잔여</div>
+                <div class="tabular text-xl font-semibold tracking-tight" :class="reserve.remaining < 0 ? 'text-destructive' : ''">{{ won(reserve.remaining) }}</div>
+              </template>
+            </CardContent>
+          </Card>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
             <Button size="sm" :disabled="saving || !dirty" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
@@ -83,10 +97,17 @@ const range = computed(() => (data.value ? `${data.value.window_start.slice(5).r
                   class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
                 />
               </div>
-              <p v-if="!items.length" class="text-muted-foreground p-6 text-center text-sm">아직 추천할 소비 데이터가 없어요.</p>
+              <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_8rem]">
+                <div class="font-medium">예비비</div>
+                <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right">—</div>
+                <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ reserveItem.suggested > 0 ? won(reserveItem.suggested) : "—" }}</div>
+                <Input
+                  v-model="inputs['예비비']" type="text" inputmode="numeric" placeholder="한도 없음" aria-label="예비비 월 예산(원)" :disabled="!canWrite"
+                  class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
+                />
+              </div>
             </CardContent>
           </Card>
-          <p class="text-muted-foreground text-xs">칸을 비우고 저장하면 그 카테고리의 한도를 없애요. 평균과 추천은 지금 한도와 비교하는 참고 값이에요.</p>
         </div>
       </CrossfadeSwap>
     </main>

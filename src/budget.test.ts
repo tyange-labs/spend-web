@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecommendationItem } from "@/api/types";
-import { budgetChanges, fillSuggested, parseLimit } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested, parseLimit } from "@/lib/budget";
 import { renderMarkdown } from "@/lib/markdown";
 
 const items: RecommendationItem[] = [
@@ -30,6 +30,17 @@ describe("budget", () => {
   it("잘못된 값이 있으면 저장하지 않고 이름을 알려 준다", () => {
     const r = budgetChanges(items, { 편의점: "abc", 교통: "40000", 카페: "" });
     expect(r).toEqual({ changes: [], invalid: "편의점" });
+  });
+  it("필요 예상 예산은 입력칸의 합이고, 비었거나 잘못된 칸은 0으로 센다", () => {
+    expect(budgetTotals(items, { 편의점: "145000", 교통: "40000", 카페: "45000" })).toEqual({ needed: 230_000, suggested: 190_000, saved: 140_000 });
+    expect(budgetTotals(items, { 편의점: "145000", 교통: "", 카페: "abc" }).needed).toBe(145_000);
+    expect(budgetTotals(items, {}).needed).toBe(0);
+  });
+  it("예비비 한 줄을 붙여도 합계·저장·추천 채우기가 다른 카테고리와 같다", () => {
+    const withReserve = [...items, { category: "예비비", average_monthly: 0, suggested: 20_000, current_limit: 40_000 }];
+    expect(budgetTotals(withReserve, { 편의점: "100000", 예비비: "20000" }).needed).toBe(120_000);
+    expect(budgetChanges(withReserve, { 예비비: "20000" }).changes).toEqual([{ category: "예비비", monthly_limit: 20_000 }]);
+    expect(fillSuggested(withReserve, {}).예비비).toBe("20000");
   });
   it("마크다운의 HTML 태그는 글자로만 보인다", () => {
     const html = renderMarkdown("## 총평\n<script>alert(1)</script>\n- 항목");

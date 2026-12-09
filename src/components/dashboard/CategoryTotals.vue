@@ -11,7 +11,7 @@ const props = defineProps<{ rows: CategoryTotal[]; rangeLabel: string }>();
 
 // 라이트·다크 모두에서 구분되는 색. 같은 카테고리는 기간이 바뀌어도 같은 색이 되게 이름으로 정한다.
 const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#a855f7", "#14b8a6", "#ec4899", "#84cc16", "#64748b"];
-const FIXED: Record<string, number> = { 편의점: 0, 카페: 1, 커피: 1, 배달: 2, 쇼핑: 3, 외식: 4, 택시: 5, 의료: 6, 구독: 7, 간편결제: 8, 기타: 9, 교통: 5 };
+const FIXED: Record<string, number> = { 편의점: 0, 카페: 1, 커피: 1, 배달: 2, 쇼핑: 3, 외식: 4, 택시: 5, 의료: 6, 구독: 7, 간편결제: 8, 미분류: 9, 교통: 5 };
 const colorOf = (category: string) => {
   const fixed = FIXED[category];
   if (fixed !== undefined) return PALETTE[fixed]!;
