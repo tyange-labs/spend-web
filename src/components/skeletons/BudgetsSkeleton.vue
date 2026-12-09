@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { Card, CardContent } from "@/components/ui/card";
+
+// 고정비용 블록은 그 권한이 있을 때만 실제 화면에 있다.
+withDefaults(defineProps<{ withFixed?: boolean; rows?: number }>(), { withFixed: true, rows: 6 });
+</script>
+
+<template>
+  <!-- 실제 예산 화면과 같은 배치: 합계 카드(필요 예상 예산·고정비용·총액), 버튼 두 개, 카테고리 줄(이름·월평균·추천·입력칸). 겉모양은 그대로 두고 안쪽만 뼈대로. -->
+  <div class="space-y-4" role="status" aria-label="불러오는 중">
+    <Card class="shadow-xs">
+      <CardContent class="space-y-1 p-4">
+        <i class="tl-skeleton h-4 w-24" />
+        <i class="tl-skeleton h-8 w-40" />
+        <template v-if="withFixed">
+          <div class="pt-3"><i class="tl-skeleton block h-4 w-48 max-w-full" /></div>
+          <i class="tl-skeleton h-8 w-36" />
+          <div class="py-3"><div class="border-t" /></div>
+          <i class="tl-skeleton h-8 w-44" />
+        </template>
+      </CardContent>
+    </Card>
+
+    <div class="flex gap-2"><i class="tl-skeleton h-8 w-36 rounded-md" /><i class="tl-skeleton h-8 w-14 rounded-md" /></div>
+
+    <Card class="shadow-xs">
+      <CardContent class="divide-y p-0">
+        <div v-for="n in rows" :key="n" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_8rem]">
+          <i class="tl-skeleton h-5 w-16" />
+          <i class="tl-skeleton h-4 w-24 justify-self-end sm:order-2" />
+          <i class="tl-skeleton h-4 w-20 sm:order-3 sm:justify-self-end" />
+          <i class="tl-skeleton col-span-2 h-9 w-full rounded-md sm:order-4 sm:col-span-1" />
+        </div>
+      </CardContent>
+    </Card>
+  </div>
+</template>
