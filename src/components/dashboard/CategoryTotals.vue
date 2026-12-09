@@ -30,12 +30,12 @@ const triggers = { [Donut.selectors.segment]: tooltip };
 </script>
 
 <template>
-  <Card class="shadow-xs">
+  <Card class="h-full shadow-xs">
     <CardHeader>
       <CardTitle class="text-sm">카테고리별 소비</CardTitle>
       <CardAction><span class="tabular text-muted-foreground text-xs">{{ rangeLabel }}</span></CardAction>
     </CardHeader>
-    <CardContent>
+    <CardContent class="flex flex-1 flex-col justify-center">
       <p v-if="rows.length === 0" class="text-muted-foreground text-sm">이 기간에 쓴 내역이 없어요.</p>
       <div v-else class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
         <ChartContainer :config="config" class="aspect-square h-44 w-44 shrink-0 [--vis-donut-segment-stroke-color:var(--card)] [--vis-dark-donut-segment-stroke-color:var(--card)] [--vis-donut-central-label-font-size:15px] [--vis-donut-central-label-font-weight:600] [--vis-donut-central-label-text-color:var(--foreground)] [--vis-donut-central-sub-label-font-size:11px] [--vis-donut-central-sub-label-text-color:var(--muted-foreground)]">
