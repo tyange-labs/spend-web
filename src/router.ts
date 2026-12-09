@@ -17,9 +17,9 @@ export const router = createRouter({
   // 화면을 옮기면 맨 위에서 시작한다(뒤로 가기는 브라우저가 기억한 위치로).
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0, left: 0 },
   routes: [
-    { path: "/", name: "dashboard", component: () => import("@/pages/DashboardPage.vue"), meta: { requires: ["kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
+    { path: "/", name: "dashboard", component: () => import("@/pages/DashboardPage.vue"), meta: { requires: ["kpi:read", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
     { path: "/payments", name: "payments", component: () => import("@/pages/PaymentsPage.vue"), meta: { requires: ["payments:read"] } },
-    { path: "/calendar", name: "calendar", component: () => import("@/pages/CalendarPage.vue"), meta: { requires: ["calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
+    { path: "/calendar", name: "calendar", component: () => import("@/pages/CalendarPage.vue"), meta: { requires: ["calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
     { path: "/checklist", name: "checklist", component: () => import("@/pages/ChecklistPage.vue"), meta: { requires: ["checklist:read"] } },
     { path: "/analysis", name: "analysis", component: () => import("@/pages/AnalysisPage.vue"), meta: { requires: ["analysis:read"] } },
     { path: "/reports", name: "reports", component: () => import("@/pages/ReportsPage.vue"), meta: { requires: ["reports:read"] } },
