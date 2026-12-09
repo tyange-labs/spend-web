@@ -26,13 +26,22 @@ export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
   return { period, items, total: items.reduce((s, i) => s + i.amount, 0) };
 }
 
-/** 이름에서 괄호 속 부연과 ①② 같은 번호를 걷는다("A은행 원리금 ① (메모)" → "A은행 원리금"). */
-const plainTitle = (t: string): string => t.replace(/\s*[(（][^)）]*[)）]/g, "").replace(/[①-⑳]/g, "").replace(/\s+/g, " ").trim() || t;
+const CATEGORY_RULES: [string, RegExp][] = [
+  ["원리금", /원리금|이자|대출|마통/],
+  ["보험료", /보험/],
+  ["구독 비용", /구독|멤버십|iCloud|1Password|AWS|넷플릭스|유튜브|Spotify|ChatGPT|Claude/i],
+  ["통신비", /통신|KT|SKT|LGU/i],
+  ["공과금", /전기|가스|수도|관리비/],
+];
 
-/** 라벨용: 이름을 단순화해 합치고 금액이 큰 순으로 `max`개만. 모두 보이지 않으면 뒤에 "등". */
-export function fixedLabelNames(items: { title: string; amount: number }[], max = 4): string {
+/** 고정비용 이름을 큰 분류로: 원리금·보험료·구독 비용·통신비·공과금, 어디에도 안 맞으면 기타. */
+export function fixedCategoryOf(title: string): string {
+  return CATEGORY_RULES.find(([, re]) => re.test(title))?.[0] ?? "기타";
+}
+
+/** 라벨용: 분류별로 합쳐 금액이 큰 순으로 모두 `+`로 잇는다. */
+export function fixedLabelNames(items: { title: string; amount: number }[]): string {
   const merged = new Map<string, number>();
-  for (const i of items) merged.set(plainTitle(i.title), (merged.get(plainTitle(i.title)) ?? 0) + i.amount);
-  const top = [...merged].sort((a, b) => b[1] - a[1]);
-  return top.slice(0, max).map(([t]) => t).join(" + ") + (top.length > max ? " 등" : "");
+  for (const i of items) merged.set(fixedCategoryOf(i.title), (merged.get(fixedCategoryOf(i.title)) ?? 0) + i.amount);
+  return [...merged].sort((a, b) => b[1] - a[1]).map(([c]) => c).join(" + ");
 }
