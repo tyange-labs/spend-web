@@ -5,11 +5,14 @@ import { getPlan, getRecommendation, putLimits } from "@/api/spend";
 import type { Plan, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import BudgetsSkeleton from "@/components/skeletons/BudgetsSkeleton.vue";
+import { ChevronDown } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
+import { dayLabel } from "@/lib/calendar";
 import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
+import { cn } from "@/lib/utils";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -18,6 +21,9 @@ import { useBooted } from "@/ux/vue/useBooted";
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
 const plan = ref<Plan | null>(null);
+const fixedOpen = ref(false);
+/** 계획을 마지막으로 불러온 시각 */
+const planLoadedAt = ref<Date | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
@@ -35,6 +41,7 @@ const totals = computed(() => budgetTotals(rows.value, inputs.value));
 // 고정비용은 입력칸이 아니라 계획(일정)에서 읽는 참고 합계라서 예산 저장에 영향이 없다.
 const showFixed = computed(() => perms.can("calendar:fixed"));
 const fixed = computed(() => nextCycleFixedCosts(plan.value, new Date()));
+const loadedTime = computed(() => (planLoadedAt.value ? planLoadedAt.value.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", hour12: false }) : ""));
 const dirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
 
 async function load() {
@@ -44,6 +51,7 @@ async function load() {
     const rec = await getRecommendation();
     data.value = rec;
     plan.value = showFixed.value ? await getPlan().catch(() => null) : null;
+    planLoadedAt.value = new Date();
     inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
@@ -84,8 +92,24 @@ async function save() {
               <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
               <template v-if="showFixed">
-                <div class="text-muted-foreground pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></div>
-                <div class="tabular text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</div>
+                <button type="button" class="block w-full touch-manipulation text-left" :aria-expanded="fixedOpen" @click="fixedOpen = !fixedOpen">
+                  <span class="text-muted-foreground flex items-center gap-1 pt-3 text-xs">
+                    <span class="min-w-0">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></span>
+                    <ChevronDown :class="cn('size-4 shrink-0 transition-transform', fixedOpen && 'rotate-180')" />
+                  </span>
+                  <span class="tabular block text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</span>
+                </button>
+                <div class="tl-fold" :data-open="fixedOpen">
+                  <div class="tl-fold__inner">
+                    <ul class="divide-y pt-2 text-sm">
+                      <li v-for="r in fixed.rows" :key="r.title + r.date" class="flex items-baseline justify-between gap-3 py-2">
+                        <span class="min-w-0"><span class="block truncate">{{ r.title }}</span><span class="tabular text-muted-foreground block text-xs">{{ dayLabel(r.date) }}</span></span>
+                        <span class="tabular shrink-0 font-medium">{{ won(r.amount) }}</span>
+                      </li>
+                    </ul>
+                    <div class="tabular text-muted-foreground pt-2 text-xs">{{ fixed.period.label }} 기준 · {{ loadedTime }} 불러옴</div>
+                  </div>
+                </div>
                 <div class="py-3"><div class="border-t" /></div>
                 <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
               </template>

@@ -8,6 +8,8 @@ export interface FixedCosts {
   period: Period;
   /** 같은 이름은 합친 (이름, 금액) — 큰 금액 순 */
   items: { title: string; amount: number }[];
+  /** 상세: 이 주기의 결제일(YYYY-MM-DD) 순 */
+  rows: { date: string; title: string; amount: number }[];
   total: number;
 }
 
@@ -15,15 +17,17 @@ export interface FixedCosts {
 export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
   const period = cycleOf(new Date(`${cycleOf(now, plan?.cycle_start_day ?? 10).endExclusive}T12:00:00+09:00`), plan?.cycle_start_day ?? 10);
   const byTitle = new Map<string, number>();
+  const rows: FixedCosts["rows"] = [];
   if (plan) {
     for (const o of occurrences(plan, period.start, period.endExclusive)) {
       const layer = layerOfItem(o);
       if (layer !== "fixed") continue;
       byTitle.set(o.title, (byTitle.get(o.title) ?? 0) + o.face);
+      rows.push({ date: o.date, title: o.title, amount: o.face });
     }
   }
   const items = [...byTitle].map(([title, amount]) => ({ title, amount })).sort((a, b) => b.amount - a.amount);
-  return { period, items, total: items.reduce((s, i) => s + i.amount, 0) };
+  return { period, items, rows, total: items.reduce((s, i) => s + i.amount, 0) };
 }
 
 const CATEGORY_RULES: [string, RegExp][] = [
