@@ -49,7 +49,7 @@ const nav = computed(() => [
         <h1 v-if="title" class="sr-only">{{ title }}</h1>
         <button type="button" class="flex min-w-0 items-center gap-2" aria-label="대시보드 홈" @click="router.push({ name: 'dashboard' })">
           <span class="bg-foreground text-background grid size-7 shrink-0 place-items-center rounded-md text-xs font-bold">₩</span>
-          <span v-if="!title" class="truncate text-sm font-semibold">돈 대시보드</span>
+          <span v-if="!title" class="hidden truncate text-sm font-semibold sm:inline">돈 대시보드</span>
         </button>
       </div>
       <div class="flex shrink-0 items-center gap-0.5">

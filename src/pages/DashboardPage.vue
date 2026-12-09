@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
 import { CALENDAR_PERMS } from "@/lib/calendar";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
+import NoticeBanners from "@/components/dashboard/NoticeBanners.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,8 @@ const lowSub = computed(() => {
             <h1 class="tabular text-xl font-semibold tracking-tight">{{ d.period.value.label }}</h1>
             <p v-if="basis && perms.can('kpi:read')" :class="['text-sm', basis.warn ? 'text-warning' : 'text-muted-foreground']">{{ basis.text }}</p>
           </Reveal>
+
+          <NoticeBanners />
 
           <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
             불러오지 못했어요: {{ d.error.value }}
