@@ -6,7 +6,7 @@ import { renderMarkdown } from "@/lib/markdown";
 const items: RecommendationItem[] = [
   { category: "편의점", average_monthly: 128_000, suggested: 145_000, current_limit: 100_000 },
   { category: "교통", average_monthly: 0, suggested: 0, current_limit: 40_000 },
-  { category: "커피", average_monthly: 39_000, suggested: 45_000, current_limit: null },
+  { category: "카페", average_monthly: 39_000, suggested: 45_000, current_limit: null },
 ];
 
 describe("budget", () => {
@@ -19,16 +19,16 @@ describe("budget", () => {
     expect(parseLimit("-5")).toBeUndefined();
   });
   it("추천 금액이 있는 카테고리만 채운다", () => {
-    const inputs = { 편의점: "100000", 교통: "40000", 커피: "" };
-    expect(fillSuggested(items, inputs)).toEqual({ 편의점: "145000", 교통: "40000", 커피: "45000" });
+    const inputs = { 편의점: "100000", 교통: "40000", 카페: "" };
+    expect(fillSuggested(items, inputs)).toEqual({ 편의점: "145000", 교통: "40000", 카페: "45000" });
   });
   it("바뀐 카테고리만 저장 대상이고, 비우면 한도를 없앤다", () => {
-    const r = budgetChanges(items, { 편의점: "145000", 교통: "", 커피: "" });
+    const r = budgetChanges(items, { 편의점: "145000", 교통: "", 카페: "" });
     expect(r.invalid).toBeNull();
     expect(r.changes).toEqual([{ category: "편의점", monthly_limit: 145_000 }, { category: "교통", monthly_limit: null }]);
   });
   it("잘못된 값이 있으면 저장하지 않고 이름을 알려 준다", () => {
-    const r = budgetChanges(items, { 편의점: "abc", 교통: "40000", 커피: "" });
+    const r = budgetChanges(items, { 편의점: "abc", 교통: "40000", 카페: "" });
     expect(r).toEqual({ changes: [], invalid: "편의점" });
   });
   it("마크다운의 HTML 태그는 글자로만 보인다", () => {

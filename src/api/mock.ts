@@ -6,7 +6,7 @@ import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
  * 실제 가계 수치는 저장소에 두지 않는다 — 여기 값은 모두 지어낸 것이다.
  */
 const MERCHANTS: [string, string, number][] = [
-  ["우리동네 편의점", "편의점", 3200], ["우리동네 편의점", "편의점", 5400], ["모카 커피", "커피", 4500], ["모카 커피", "커피", 3800],
+  ["우리동네 편의점", "편의점", 3200], ["우리동네 편의점", "편의점", 5400], ["모카 카페", "카페", 4500], ["모카 카페", "카페", 3800],
   ["국수집", "외식", 9000], ["배달앱", "배달", 18000], ["약국", "의료", 3000], ["문구점", "기타", 2500], ["빵집", "외식", 6200], ["편의점 24", "편의점", 2100],
 ];
 
@@ -31,7 +31,7 @@ export function mockSpends(now: Date): Spend[] {
 }
 
 export const mockLimits: Limit[] = [
-  { category: "편의점", monthly_limit: 100000 }, { category: "커피", monthly_limit: 70000 }, { category: "외식", monthly_limit: 80000 },
+  { category: "편의점", monthly_limit: 100000 }, { category: "카페", monthly_limit: 70000 }, { category: "외식", monthly_limit: 80000 },
   { category: "배달", monthly_limit: 100000 }, { category: "의료", monthly_limit: 50000 }, { category: "기타", monthly_limit: 40000 },
 ];
 
@@ -77,14 +77,14 @@ export function mockApprove(key: string, approve: boolean) { if (approve) mockAp
 // 평가·예산 목업(전부 지어낸 값)
 export const mockReports = (): ReportDetail[] => [
   { report_id: 2, cycle_start: "2026-11-10", cycle_end: "2026-12-09", title: "11/10~12/9 소비 평가", created_at: "2026-12-10T09:20:00+09:00",
-    body: "## 한 줄 총평\n예산 안에서 무난했어요. 편의점만 한도에 가까웠어요.\n\n## 카테고리\n- **편의점** 98,000원 (한도의 98%) — 지난 주기보다 늘었어요.\n- **커피** 41,000원 — 평소 수준이에요.\n\n## 다음 주기에 해 볼 일\n1. 편의점은 주 2회 이하로 줄여 보기\n2. 큰 결제는 미리 계획에 넣기\n" },
+    body: "## 한 줄 총평\n예산 안에서 무난했어요. 편의점만 한도에 가까웠어요.\n\n## 카테고리\n- **편의점** 98,000원 (한도의 98%) — 지난 주기보다 늘었어요.\n- **카페** 41,000원 — 평소 수준이에요.\n\n## 다음 주기에 해 볼 일\n1. 편의점은 주 2회 이하로 줄여 보기\n2. 큰 결제는 미리 계획에 넣기\n" },
   { report_id: 1, cycle_start: "2026-10-10", cycle_end: "2026-11-09", title: "10/10~11/9 소비 평가", created_at: "2026-11-10T09:20:00+09:00", body: "## 한 줄 총평\n처음 쓴 보고서예요(샘플)." },
 ];
 export const mockRecommendations = (): Recommendations => ({
   window_start: "2026-09-11", window_end: "2026-12-09", covered_days: 90,
   items: [
     { category: "편의점", average_monthly: 128_000, suggested: 145_000, current_limit: 100_000 },
-    { category: "커피", average_monthly: 39_000, suggested: 45_000, current_limit: 60_000 },
+    { category: "카페", average_monthly: 39_000, suggested: 45_000, current_limit: 60_000 },
     { category: "택시", average_monthly: 21_000, suggested: 25_000, current_limit: 30_000 },
     { category: "교통", average_monthly: 0, suggested: 0, current_limit: 40_000 },
   ],
