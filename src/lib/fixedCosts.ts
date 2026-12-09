@@ -25,3 +25,14 @@ export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
   const items = [...byTitle].map(([title, amount]) => ({ title, amount })).sort((a, b) => b.amount - a.amount);
   return { period, items, total: items.reduce((s, i) => s + i.amount, 0) };
 }
+
+/** 이름에서 괄호 속 부연과 ①② 같은 번호를 걷는다("A은행 원리금 ① (메모)" → "A은행 원리금"). */
+const plainTitle = (t: string): string => t.replace(/\s*[(（][^)）]*[)）]/g, "").replace(/[①-⑳]/g, "").replace(/\s+/g, " ").trim() || t;
+
+/** 라벨용: 이름을 단순화해 합치고 금액이 큰 순으로 `max`개만. 모두 보이지 않으면 뒤에 "등". */
+export function fixedLabelNames(items: { title: string; amount: number }[], max = 4): string {
+  const merged = new Map<string, number>();
+  for (const i of items) merged.set(plainTitle(i.title), (merged.get(plainTitle(i.title)) ?? 0) + i.amount);
+  const top = [...merged].sort((a, b) => b[1] - a[1]);
+  return top.slice(0, max).map(([t]) => t).join(" + ") + (top.length > max ? " 등" : "");
+}

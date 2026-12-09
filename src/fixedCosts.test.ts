@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/api/types";
-import { nextCycleFixedCosts } from "@/lib/fixedCosts";
+import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
 
 // 금액은 모두 테스트용 가짜 값이다.
 const plan: Plan = {
@@ -30,5 +30,17 @@ describe("다음 주기 고정비용", () => {
   });
   it("계획이 없으면 0", () => {
     expect(nextCycleFixedCosts(null, new Date("2026-12-09T12:00:00+09:00")).total).toBe(0);
+  });
+});
+
+describe("고정비용 라벨", () => {
+  it("괄호 부연·번호를 걷고 같은 이름은 합쳐 큰 순으로 4개까지, 더 있으면 '등'", () => {
+    const items = [
+      { title: "A은행 원리금 ① (메모)", amount: 400_000 }, { title: "A은행 원리금 ② (다른 메모)", amount: 100_000 },
+      { title: "B 이자", amount: 300_000 }, { title: "보험료", amount: 60_000 }, { title: "통신요금", amount: 50_000 }, { title: "구독 (변동)", amount: 10_000 },
+    ];
+    expect(fixedLabelNames(items)).toBe("A은행 원리금 + B 이자 + 보험료 + 통신요금 등");
+    expect(fixedLabelNames(items.slice(2, 4))).toBe("B 이자 + 보험료");
+    expect(fixedLabelNames([])).toBe("");
   });
 });
