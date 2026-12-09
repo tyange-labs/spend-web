@@ -77,6 +77,8 @@ export function calendarEntries(plan: Plan | null, spends: Spend[], from: string
   }
   if (plan) {
     for (const o of occurrences(plan, from, to)) {
+      // 카드대금 안에 이미 들어 있는 항목(카드 할부 등)은 캘린더에서 숨긴다 — 카드대금과 겹쳐 두 번 보이고 층 합계가 이중으로 잡힌다.
+      if (o.inCard) continue;
       out.push({ date: o.date, layer: layerOfItem(o), title: o.title, amount: o.face, planned: o.date >= today });
     }
   }

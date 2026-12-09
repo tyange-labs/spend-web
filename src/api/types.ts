@@ -38,6 +38,8 @@ export interface PlanItem {
   checklist?: boolean | null;
   /** 캘린더에서 보일 층. 비우면 종류·제목으로 추정한다. 표시 전용(잔액 계산 무관). */
   layer?: "income" | "loan" | "fixed" | "card" | null;
+  /** 이미 카드대금 안에 들어 있는 항목(예: 카드 할부). 고정비용 합에는 더하지만 캘린더에서는 숨긴다. */
+  in_card?: boolean | null;
 }
 
 export interface CheckApproval {
