@@ -39,9 +39,9 @@ export function fixedCategoryOf(title: string): string {
   return CATEGORY_RULES.find(([, re]) => re.test(title))?.[0] ?? "기타";
 }
 
-/** 라벨용: 분류별로 합쳐 금액이 큰 순으로 모두 `+`로 잇는다. */
+/** 라벨용: 분류별로 합쳐 금액이 큰 순으로 `+`로 잇는다. 어디에도 안 맞는 `기타`는 라벨에서 뺀다(합계에는 들어간다). */
 export function fixedLabelNames(items: { title: string; amount: number }[]): string {
   const merged = new Map<string, number>();
   for (const i of items) merged.set(fixedCategoryOf(i.title), (merged.get(fixedCategoryOf(i.title)) ?? 0) + i.amount);
-  return [...merged].sort((a, b) => b[1] - a[1]).map(([c]) => c).join(" + ");
+  return [...merged].filter(([c]) => c !== "기타").sort((a, b) => b[1] - a[1]).map(([c]) => c).join(" + ");
 }

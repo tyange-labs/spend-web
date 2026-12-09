@@ -83,9 +83,8 @@ async function save() {
               <template v-if="showFixed">
                 <div class="text-muted-foreground pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></div>
                 <div class="tabular text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</div>
-                <div class="border-t pt-3">
-                  <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
-                </div>
+                <div class="py-3"><div class="border-t" /></div>
+                <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
               </template>
             </CardContent>
           </Card>
