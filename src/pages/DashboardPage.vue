@@ -27,17 +27,6 @@ onMounted(d.load);
 // 첫 화면에 필요한 것이 모두 오면(또는 에러가 나면) 참이 되고 그대로 유지된다. 그 전에는 화면 전체를 뼈대 하나로 덮는다.
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
 
-// 계산의 출발점을 보여 준다: 언제 센 얼마에서 시작하는지. 기준 시각이 없으면 기간 시작 금액으로 계산 중이라고 알린다.
-const basis = computed(() => {
-  const plan = d.plan.value;
-  if (!plan) return null;
-  if (plan.balance_at) {
-    const [date, time] = plan.balance_at.split("T");
-    const [, m, day] = (date ?? "").split("-");
-    return { text: `${Number(m)}/${Number(day)} ${(time ?? "").slice(0, 5)}에 센 ${won(plan.kept)} 기준`, warn: false };
-  }
-  return { text: `기간 시작 금액 ${won(plan.kept)}에서 계산 중이에요 · 설정에서 지금 남은 돈을 다시 저장해 주세요`, warn: true };
-});
 const gapSub = computed(() => {
   const g = d.gap.value, end = d.endBalance.value;
   if (!g || end === null) return "";
@@ -61,7 +50,6 @@ const lowSub = computed(() => {
         <div class="space-y-4">
           <Reveal :index="0">
             <h1 class="tabular text-xl font-semibold tracking-tight">{{ d.period.value.label }}</h1>
-            <p v-if="basis && perms.can('kpi:read')" :class="['text-sm', basis.warn ? 'text-warning' : 'text-muted-foreground']">{{ basis.text }}</p>
           </Reveal>
 
           <NoticeBanners />
