@@ -4,6 +4,7 @@ import { toast } from "vue-sonner";
 import { getPlan, getRecommendation, putLimits } from "@/api/spend";
 import type { Plan, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
+import BudgetsSkeleton from "@/components/skeletons/BudgetsSkeleton.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
-import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
+import { useBooted } from "@/ux/vue/useBooted";
 
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
@@ -21,6 +22,8 @@ const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
+// 뼈대는 첫 로딩에만 쓴다(래치). 저장 뒤 다시 받을 때 뼈대로 돌아가면 화면이 접혔다 펴져서 어색하다(design-system loading.md §1).
+const booted = useBooted(() => !loading.value || !!error.value);
 
 // 평균이 0이고 한도도 없는 카테고리는 보여 줄 것이 없다.
 const items = computed(() => (data.value?.items ?? []).filter((i) => i.average_monthly > 0 || i.current_limit !== null));
@@ -72,8 +75,8 @@ async function save() {
   <div class="min-h-screen">
     <AppHeader title="예산" back="analysis" />
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <CrossfadeSwap :loading="loading">
-        <template #skeleton><SkeletonRows :count="5" row-height="3.5rem" /></template>
+      <CrossfadeSwap :loading="!booted">
+        <template #skeleton><BudgetsSkeleton :with-fixed="showFixed" :rows="Math.max(rows.length, 6)" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else-if="data" class="space-y-4">
           <Card class="shadow-xs">
