@@ -43,6 +43,7 @@ export function mockPlan(now: Date): Plan {
     items: [
       { date: day(3), title: "월급", amount: 1_200_000, kind: "income", repeat: "monthly" },
       { date: day(8), title: "카드 결제", amount: -820_000, kind: "expense" },
+      { date: day(2), title: "대출 원리금", amount: 300_000, kind: "info", repeat: "monthly" },
       { date: day(13), title: "보험료", amount: -50_000, kind: "expense", repeat: "monthly" },
       { date: day(18), title: "후원금", amount: -1_000, kind: "expense" },
     ],

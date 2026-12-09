@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { getRecommendation, putLimits } from "@/api/spend";
-import type { Recommendations, RecommendationItem } from "@/api/types";
+import { getPlan, getRecommendation, putLimits } from "@/api/spend";
+import type { Plan, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
+import { nextCycleFixedCosts } from "@/lib/fixedCosts";
 import { won } from "@/lib/format";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
@@ -15,6 +16,7 @@ import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const perms = usePermissions();
 const data = ref<Recommendations | null>(null);
+const plan = ref<Plan | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
@@ -27,6 +29,9 @@ const reserveItem = computed<RecommendationItem>(() => ({ category: "예비비",
 const rows = computed(() => [...items.value, reserveItem.value]);
 const canWrite = computed(() => perms.can("budgets:write"));
 const totals = computed(() => budgetTotals(rows.value, inputs.value));
+// 고정비용은 입력칸이 아니라 계획(일정)에서 읽는 참고 합계라서 예산 저장에 영향이 없다.
+const showFixed = computed(() => perms.canAny(["calendar:loan", "calendar:fixed"]));
+const fixed = computed(() => nextCycleFixedCosts(plan.value, new Date()));
 const dirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
 
 async function load() {
@@ -35,6 +40,7 @@ async function load() {
   try {
     const rec = await getRecommendation();
     data.value = rec;
+    plan.value = showFixed.value ? await getPlan().catch(() => null) : null;
     inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
@@ -74,6 +80,13 @@ async function save() {
             <CardContent class="space-y-1 p-4">
               <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
+              <template v-if="showFixed">
+                <div class="text-muted-foreground pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixed.items.map((i) => i.title).join(" + ") }})</span></div>
+                <div class="tabular text-xl font-semibold tracking-tight">{{ won(fixed.total) }}</div>
+                <div class="border-t pt-3">
+                  <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
+                </div>
+              </template>
             </CardContent>
           </Card>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
