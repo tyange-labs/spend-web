@@ -5,6 +5,7 @@ import { VisAxis, VisGroupedBar, VisXYContainer } from "@unovis/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import type { DayRow } from "@/lib/aggregate";
 import { won } from "@/lib/format";
@@ -67,7 +68,7 @@ const color = computed(() => {
 const xFormat = (tick: number | Date) => shortLabel(props.rows[Math.round(Number(tick))]?.day ?? "");
 const yFormat = (tick: number | Date) => { const n = Number(tick); return n === 0 ? "0" : n >= 10000 ? `${n / 10000}만` : `${n / 1000}천`; };
 
-const emit = defineEmits<{ open: [day: string] }>();
+const emit = defineEmits<{ open: [day: string]; "update:unit": [unit: "day" | "week"] }>();
 // 일별↔주별 전환 직후 잠깐 남아 있는 이전 막대는 지금 보는 단위에 없는 값이라 무시한다.
 const select = (d: Datum) => { if (props.rows.some((r) => r.day === d.day)) picked.value = d.day; };
 const events = { [GroupedBar.selectors.bar]: { click: select } };
@@ -103,7 +104,13 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
 <template>
   <Card class="shadow-xs">
     <CardHeader>
-      <CardTitle class="text-sm">{{ isWeek ? "주별 지출" : "일별 지출" }}</CardTitle>
+      <div class="flex items-center justify-between gap-2">
+        <CardTitle class="text-sm">{{ isWeek ? "주별 지출" : "일별 지출" }}</CardTitle>
+        <!-- 일별/주별 전환은 이 차트에만 걸리므로 차트 카드 안에 둔다. -->
+        <Tabs :model-value="props.unit ?? 'day'" @update:model-value="(v) => emit('update:unit', v === 'week' ? 'week' : 'day')">
+          <TabsList class="h-7"><TabsTrigger value="day" class="px-2 text-xs">일별</TabsTrigger><TabsTrigger value="week" class="px-2 text-xs">주별</TabsTrigger></TabsList>
+        </Tabs>
+      </div>
     </CardHeader>
     <CardContent>
       <div ref="box">
