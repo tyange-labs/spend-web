@@ -8,7 +8,6 @@ import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { FileText, PiggyBank } from "@lucide/vue";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
@@ -26,14 +25,7 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
 
 <template>
   <div class="min-h-screen">
-    <AppHeader title="분석" wide>
-      <template #extra>
-        <span class="tabular text-muted-foreground mr-1 hidden text-xs sm:inline">{{ d.period.value.label }}</span>
-        <Tabs v-model="d.unit.value" class="mr-1">
-          <TabsList class="h-7"><TabsTrigger value="day" class="px-2 text-xs">일별</TabsTrigger><TabsTrigger value="week" class="px-2 text-xs">주별</TabsTrigger></TabsList>
-        </Tabs>
-      </template>
-    </AppHeader>
+    <AppHeader title="분석" wide />
 
     <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive mb-4 rounded-lg border p-4 text-sm">
@@ -52,7 +44,7 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
           </section>
         </template>
         <section v-if="!d.error.value" class="grid gap-4 xl:grid-cols-5">
-          <Reveal :index="0" class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" :unit="d.unit.value" @open="goPayments" :can-open="perms.can('payments:read')" /></Reveal>
+          <Reveal :index="0" class="xl:col-span-3"><DailyBars :rows="d.chartRows.value" v-model:unit="d.unit.value" @open="goPayments" :can-open="perms.can('payments:read')" /></Reveal>
           <Reveal :index="1" class="xl:col-span-2"><CategoryTotals :rows="d.categories.value" :range-label="d.period.value.label" /></Reveal>
         </section>
       </CrossfadeSwap>
