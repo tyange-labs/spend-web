@@ -56,26 +56,22 @@ async function save() {
     saving.value = false;
   }
 }
-const range = computed(() => (data.value ? `${data.value.window_start.slice(5).replace("-", "/")} ~ ${data.value.window_end.slice(5).replace("-", "/")}` : ""));
 </script>
 
 <template>
   <div class="min-h-screen">
     <AppHeader title="예산" back="analysis" />
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <p class="text-muted-foreground text-sm">카테고리별 월 예산은 고정 금액이에요. 최근 소비 평균에 10% 여유를 더해 5천 원 단위로 추천해요.</p>
       <CrossfadeSwap :loading="loading">
         <template #skeleton><SkeletonRows :count="5" row-height="3.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else-if="data" class="space-y-4">
           <Card class="shadow-xs">
             <CardContent class="space-y-1 p-4">
-              <div class="text-muted-foreground text-xs">필요 예상 예산 (월, 카테고리 예산안의 합)</div>
+              <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
-              <div class="text-muted-foreground tabular text-xs">추천 합계 {{ won(totals.suggested) }} · 저장된 한도 합계 {{ won(totals.saved) }}</div>
             </CardContent>
           </Card>
-          <p class="text-muted-foreground tabular text-xs">기준 {{ range }} · 데이터가 덮는 날 {{ data.covered_days }}일 (90일에 가까울수록 믿을 만해요)</p>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
             <Button size="sm" :disabled="saving || !dirty" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
