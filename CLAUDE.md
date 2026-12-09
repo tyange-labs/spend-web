@@ -33,6 +33,11 @@
 - 권한은 `자원:동작`(`kpi:read`·**캘린더 층별 `calendar:spend`·`income`·`loan`·`fixed`·`card`**·`analysis:read`·`payments:read`·`checklist:read`·`checklist:approve`·`history:read`·`plan:write`). `admin`·`dashboard` 키는 전부, `partner` 키는 관리자가 MCP(`set_partner_permission`)로 준 것만 가진다. 화면은 로그인 직후 `GET /spend/permissions`를 받아 스토어에 두고 **어디서나 `perms.can("calendar:read")` 한 함수로 묻는다**(여럿 중 하나면 `canAny`). 서버도 같은 규칙으로 데이터 API를 막고 응답을 권한만큼만 준다(가맹점·카드·입금 계좌·잔액을 가림) — 화면 숨김은 편의일 뿐 보안이 아니다.
 - **캘린더는 층 권한이 있는 층만 칩·일정으로 보이고**(`SpendCalendar`: `layers`/`allowed`/`shown`), 지출은 `calendar:spend`가 있을 때만 받으며(날짜별 합계), 건별 "결제 N건 보기"는 `payments:read`가 있을 때만. **화면 접근은 라우트 `meta.requires`(권한 중 하나)에 적는다**(`router.ts`). 가드가 못 여는 화면을 `landingRoute`(열 수 있는 첫 화면)로 보내고, 갈 곳이 없으면 `/no-access`. 헤더(`AppHeader`)의 이동 아이콘·돌아가기도 `canOpenRoute`가 같은 `meta`로 정한다 — 새 화면을 만들면 `meta.requires`만 적으면 메뉴·가드가 따라온다. 헤더에는 **홈(대시보드) 아이콘이 항상** 있다(열 수 있을 때). **함정: `back?: string | false`처럼 Boolean이 낀 속성은 안 주면 Vue가 `false`로 바꿔 "기본값" 로직이 꺼진다** — 그래서 돌아가기 화살표가 사라졌었다. 속성에는 Boolean을 섞지 않는다. 로그인 확인은 `/spend/permissions`. 서버가 먼저 배포돼야 한다.
 
+## 평가 보고서·예산 (`/reports`, `/reports/:id`, `/budgets`)
+- 평가 글은 **Claude 스케줄러(원격 세션)가 서버 MCP로 읽고 써서 DB에 저장**한다(화면은 읽기만). 목록 → 상세(`markdown-it`, **html 끔**이라 본문의 태그는 글자로만 보인다), 권한 `reports:read`. 메인 맨 위 `NoticeBanners`: 서버 `GET /spend/notices`가 주기 첫날이면 직전 주기 보고서, 매월 1일이면 예산 안내를 주고(보고서 알림 아래에 예산) 눌러서 이동한다. 진입은 메인 알림과 분석 화면 위쪽 버튼(`평가 보고서`·`예산`) — 헤더 아이콘은 늘리지 않았다.
+- 예산 화면(`BudgetsPage`): 카테고리별 월평균·추천(평균+10%, 5천 원 단위 올림)·지금 한도, **고정 금액만**. "추천 금액으로 채우기" 후 "저장"이 추천 그대로 등록이고, 칸을 손으로 고쳐 저장하면 수동 등록이다(`lib/budget.ts`: 바뀐 것만 `PUT /spend/limits`, 비우면 한도 없음). 권한 `budgets:read`(보기)·`budgets:write`(저장).
+- 헤더: 화면 제목 글자는 보이지 않고(스크린리더용 h1만) 로고가 홈 버튼이다. 서비스 이름 글자는 대시보드·넓은 화면에서만.
+
 ## 분석 (`/analysis`)·대시보드 구성
 - 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.
 

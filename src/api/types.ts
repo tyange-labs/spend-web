@@ -108,3 +108,40 @@ export interface PermissionList {
   role: string;
   permissions: PermissionItem[];
 }
+
+export interface ReportSummary {
+  report_id: number;
+  cycle_start: string;
+  cycle_end: string;
+  title: string;
+  created_at: string;
+}
+
+export interface ReportDetail extends ReportSummary {
+  /** 평가 본문(마크다운) */
+  body: string;
+}
+
+export interface RecommendationItem {
+  category: string;
+  /** 최근 기간의 월 환산 평균(원) */
+  average_monthly: number;
+  /** 추천 월 예산(평균 + 10% 여유, 5,000원 단위 올림). 평균이 0이면 0 */
+  suggested: number;
+  current_limit: number | null;
+}
+
+export interface Recommendations {
+  window_start: string;
+  window_end: string;
+  /** 기준 기간 중 데이터가 덮는 날수 */
+  covered_days: number;
+  items: RecommendationItem[];
+}
+
+export interface Notices {
+  /** 주기 첫날이면 직전 주기 평가 보고서 */
+  report: { report_id: number; title: string; cycle_start: string; cycle_end: string } | null;
+  /** 매월 1일이면 true */
+  budget: boolean;
+}
