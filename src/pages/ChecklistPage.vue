@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePermissions } from "@/stores/permissions";
 
-import { Check, ChevronLeft, ChevronRight, Circle, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
+import { Check, ChevronLeft, ChevronRight, Circle, Copy, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 
 import { toast } from "vue-sonner";
@@ -11,7 +11,8 @@ import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { dayLabel, monthTitle, shiftMonth } from "@/lib/calendar";
-import { monthRange, stateOf, summarize } from "@/lib/checklist";
+import { copyText } from "@/lib/clipboard";
+import { depositText, monthRange, stateOf, summarize } from "@/lib/checklist";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,41 @@ async function toggle(item: CheckItem) {
     busy.value = null;
   }
 }
+// 선택: 체크박스로 고른 회차에 복사·확인 완료를 한꺼번에 적용한다.
+const selected = ref<Set<string>>(new Set());
+const picked = computed(() => items.value.filter((i) => selected.value.has(i.key)));
+const allSelected = computed(() => items.value.length > 0 && picked.value.length === items.value.length);
+const canApprove = computed(() => !!data.value?.can_approve && perms.can("checklist:approve"));
+function pick(key: string) {
+  const next = new Set(selected.value);
+  if (next.has(key)) next.delete(key); else next.add(key);
+  selected.value = next;
+}
+const pickAll = () => { selected.value = allSelected.value ? new Set() : new Set(items.value.map((i) => i.key)); };
+async function copy() {
+  const text = depositText(picked.value);
+  if (!text) return;
+  if (await copyText(text)) toast.success("입금 안내를 복사했어요");
+  else toast.error("복사하지 못했어요");
+}
+/** 선택 중 확인 전이 하나라도 있으면 그것들을 확인 완료로, 모두 확인된 상태면 확인을 취소한다. */
+const confirmLabel = computed(() => (picked.value.some((i) => !i.confirmed) ? "확인 완료" : "확인 취소"));
+async function confirmPicked() {
+  const approve = picked.value.some((i) => !i.confirmed);
+  const targets = picked.value.filter((i) => i.confirmed !== approve);
+  busy.value = "bulk";
+  try {
+    for (const i of targets) await setApproval(i.key, approve);
+    selected.value = new Set();
+    await load();
+    toast.success(approve ? "확인 완료했어요" : "확인을 취소했어요");
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "처리하지 못했어요");
+    await load();
+  } finally {
+    busy.value = null;
+  }
+}
 const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘", upcoming: "예정" } as const;
 </script>
 
@@ -75,7 +111,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         <Button variant="outline" size="sm" class="ml-3" @click="load()">다시 시도</Button>
       </div>
 
-      <div v-if="items.length" class="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div v-if="items.length && !data?.simple" class="flex flex-wrap items-center justify-between gap-3 px-1">
         <div>
           <div class="text-muted-foreground text-xs">이번 달 체크</div>
           <div class="tabular text-lg font-semibold">{{ sum.confirmed }} / {{ sum.total }}건 <span class="text-muted-foreground text-sm font-normal">· {{ won(sum.confirmedAmount) }} / {{ won(sum.amount) }}</span></div>
@@ -86,16 +122,23 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
 
       <p v-if="data && !data.simple && !data.can_approve" class="text-muted-foreground bg-muted rounded-lg p-3 text-xs">이 키는 승인자로 등록되지 않아 목록만 볼 수 있어요.</p>
 
+      <div v-if="data?.simple && items.length" class="flex items-center justify-between gap-2 px-1">
+        <button type="button" class="hover:bg-accent/40 -ml-1 flex items-center gap-2 rounded-md px-1 py-1 text-sm" @click="pickAll">
+          <SquareCheck v-if="allSelected" class="text-primary size-5" /><Square v-else class="text-muted-foreground size-5" />전체
+        </button>
+        <div class="flex gap-2">
+          <Button variant="outline" size="icon" aria-label="입금 계좌와 금액 복사" :disabled="!picked.length" @click="copy"><Copy class="size-4" /></Button>
+          <Button size="sm" :variant="confirmLabel === '확인 취소' ? 'outline' : 'default'" :disabled="!picked.length || !canApprove || busy === 'bulk'" @click="confirmPicked">{{ confirmLabel }}</Button>
+        </div>
+      </div>
+
       <ul v-if="data?.simple" :class="cn('divide-y transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
-          <button
-            type="button" :disabled="busy === i.key || !(data.can_approve && perms.can('checklist:approve'))"
-            class="hover:bg-accent/40 flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left disabled:cursor-default" @click="toggle(i)"
-          >
-            <SquareCheck v-if="i.confirmed" class="text-success size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
+          <button type="button" class="hover:bg-accent/40 flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left" @click="pick(i.key)">
+            <SquareCheck v-if="selected.has(i.key)" class="text-primary size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
             <span class="min-w-0 flex-1">
-              <span :class="cn('block font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}</span>
-              <span :class="cn('tabular block text-xs', stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</span>
+              <span :class="cn('flex items-center gap-1.5 font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}<Check v-if="i.confirmed" class="text-success size-4 shrink-0 no-underline" /></span>
+              <span :class="cn('tabular block text-xs', !i.confirmed && stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</span>
             </span>
             <span :class="cn('tabular shrink-0 font-semibold', i.confirmed && 'text-muted-foreground')">{{ won(i.amount) }}</span>
           </button>

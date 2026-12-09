@@ -34,3 +34,25 @@ export function summarize(items: CheckItem[], today: string): CheckSummary {
   }
   return s;
 }
+
+const wonText = (n: number): string => `${n.toLocaleString("ko-KR")}원`;
+
+/**
+ * 복사할 입금 안내. 입금 계좌별로 묶어 (큰 합계 먼저) 원리금 내역을 한 줄씩 쓰고 끝에 "총 N원을 <계좌>로 입금"을 붙인다.
+ * 입금 계좌가 없는 항목(자동 차감 등)은 마지막에 "입금 필요 없음"으로 따로 적는다. 블록 사이는 빈 줄.
+ */
+export function depositText(items: Pick<CheckItem, "title" | "pay_to" | "amount">[]): string {
+  const groups = new Map<string, { title: string; amount: number }[]>();
+  const none: { title: string; amount: number }[] = [];
+  for (const i of items) {
+    const to = i.pay_to?.trim();
+    if (!to) { none.push(i); continue; }
+    groups.set(to, [...(groups.get(to) ?? []), i]);
+  }
+  const blocks = [...groups]
+    .map(([to, list]) => ({ to, list, sum: list.reduce((a, b) => a + b.amount, 0) }))
+    .sort((a, b) => b.sum - a.sum)
+    .map(({ to, list, sum }) => [...list.map((i) => `${i.title} ${wonText(i.amount)}`), `총 ${wonText(sum)}을 ${to} 계좌로 입금`].join("\n"));
+  if (none.length) blocks.push(none.map((i) => `${i.title} ${wonText(i.amount)} → 입금 필요 없음`).join("\n"));
+  return blocks.join("\n\n");
+}
