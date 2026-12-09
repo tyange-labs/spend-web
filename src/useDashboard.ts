@@ -28,7 +28,7 @@ export function useDashboard(clock: () => Date = () => new Date()) {
       plan.value = await getPlan().catch(() => null);
       // 결제 데이터 권한이 하나도 없는 키(캘린더 원리금만 등)는 결제를 받지 않는다.
       const perms = usePermissions();
-      const canSpends = ["kpi:read", "analysis:read", "payments:read"].some(perms.can);
+      const canSpends = ["kpi:read", "analysis:read", "payments:read", "calendar:spend"].some(perms.can);
       spends.value = canSpends ? await getSpends(period.value) : [];
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);

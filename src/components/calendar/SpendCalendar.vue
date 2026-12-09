@@ -2,10 +2,11 @@
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
-import { getPlan } from "@/api/spend";
-import type { Plan } from "@/api/types";
+import { getPlan, getSpends } from "@/api/spend";
+import type { Plan, Spend } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+
 import { calendarEntries, dayLabel, gridRange, groupEntries, LAYERS, layerTotals, monthGrid, monthOfDay, monthTitle, shiftMonth, type LayerId } from "@/lib/calendar";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -20,12 +21,13 @@ const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
 const month = ref(typeof route.query.month === "string" && /^\d{4}-\d{2}$/.test(route.query.month) ? route.query.month : today.slice(0, 7));
 const selected = ref(today.startsWith(month.value) ? today : `${month.value}-01`);
 const plan = shallowRef<Plan | null>(null);
+const spends = shallowRef<Spend[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
 // 켜고 끈 층은 이 기기에 기억한다(저장이 막혀 있어도 화면은 그대로 동작).
 const KEY = "calendar-layers";
-const on = ref<Record<LayerId, boolean>>({ income: true, loan: true, fixed: true, card: true });
+const on = ref<Record<LayerId, boolean>>({ spend: true, income: true, loan: true, fixed: true, card: true });
 try { Object.assign(on.value, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* 저장 불가 */ }
 watch(on, (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 불가 */ } }, { deep: true });
 
@@ -34,7 +36,7 @@ const weeks = computed(() => monthGrid(month.value));
 const layers = computed(() => LAYERS.filter((l) => perms.can(`calendar:${l.id}`)));
 const allowed = computed(() => Object.fromEntries(LAYERS.map((l) => [l.id, perms.can(`calendar:${l.id}`)])) as Record<LayerId, boolean>);
 const shown = computed(() => Object.fromEntries(LAYERS.map((l) => [l.id, on.value[l.id] && allowed.value[l.id]])) as Record<LayerId, boolean>);
-const entries = computed(() => { const r = gridRange(month.value); return calendarEntries(plan.value, r.from, r.to, today); });
+const entries = computed(() => { const r = gridRange(month.value); return calendarEntries(plan.value, allowed.value.spend ? spends.value : [], r.from, r.to, today); });
 const byDay = computed(() => groupEntries(entries.value, shown.value));
 const totals = computed(() => layerTotals(entries.value, month.value));
 const dayList = computed(() => byDay.value.get(selected.value) ?? []);
@@ -43,7 +45,10 @@ async function load() {
   loading.value = true;
   error.value = null;
   try {
-    plan.value = plan.value ?? (await getPlan().catch(() => null));
+    const r = gridRange(month.value);
+    const [p, s] = await Promise.all([plan.value ? Promise.resolve(plan.value) : getPlan().catch(() => null), allowed.value.spend ? getSpends({ start: r.from, endExclusive: r.to, label: "" }) : Promise.resolve([] as Spend[])]);
+    plan.value = p;
+    spends.value = s;
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -126,8 +131,8 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
           <ul v-if="dayList.length" class="divide-y">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">
               <i class="size-2 shrink-0 rounded-full" :style="{ background: layerOf(e.layer).color }" />
-              <span class="min-w-0 flex-1">{{ e.title }}<span v-if="e.planned" class="text-muted-foreground ml-1.5 rounded border px-1 text-[10.5px]">예정</span></span>
-              <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : '−' }}{{ won(e.amount) }}</b>
+              <span class="min-w-0 flex-1">{{ e.title }}<span v-if="e.planned && e.layer !== 'spend'" class="text-muted-foreground ml-1.5 rounded border px-1 text-[10.5px]">예정</span></span>
+              <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : e.layer === 'spend' && e.refund ? '+' : '−' }}{{ won(e.amount) }}</b>
             </li>
           </ul>
           <p v-else class="text-muted-foreground flex flex-1 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
