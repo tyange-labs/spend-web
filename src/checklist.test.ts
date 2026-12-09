@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckItem } from "@/api/types";
-import { monthRange, stateOf, summarize } from "@/lib/checklist";
+import { depositText, monthRange, stateOf, summarize } from "@/lib/checklist";
 
 const item = (actual: string, confirmed: boolean, amount = 1000): CheckItem => ({ key: actual, title: "x", amount, nominal: actual, actual, pay_to: null, approvals: [], confirmed, approved_by_me: false });
 
@@ -19,5 +19,13 @@ describe("checklist", () => {
   it("요약", () => {
     const s = summarize([item("2026-12-01", true, 300), item("2026-12-05", false, 200), item("2026-12-20", false, 100)], "2026-12-10");
     expect(s).toEqual({ total: 3, confirmed: 1, overdue: 1, amount: 600, confirmedAmount: 300 });
+  });
+});
+
+describe("입금 정보 복사 문구", () => {
+  it("계좌와 금액을 이어 붙이고, 계좌가 없으면 금액만", () => {
+    expect(depositText({ pay_to: "가은행 000-00-0000", amount: 204_400 })).toBe("가은행 000-00-0000 204,400원");
+    expect(depositText({ pay_to: null, amount: 5_000 })).toBe("5,000원");
+    expect(depositText({ pay_to: "  ", amount: 5_000 })).toBe("5,000원");
   });
 });

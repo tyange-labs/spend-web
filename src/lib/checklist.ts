@@ -34,3 +34,10 @@ export function summarize(items: CheckItem[], today: string): CheckSummary {
   }
   return s;
 }
+
+/** 복사할 입금 정보: "입금 계좌 금액". 계좌가 없으면 금액만. */
+export function depositText(item: Pick<CheckItem, "pay_to" | "amount">): string {
+  const amount = `${item.amount.toLocaleString("ko-KR")}원`;
+  const to = item.pay_to?.trim();
+  return to ? `${to} ${amount}` : amount;
+}

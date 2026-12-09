@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePermissions } from "@/stores/permissions";
 
-import { Check, ChevronLeft, ChevronRight, Circle, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
+import { Check, ChevronLeft, ChevronRight, Circle, Copy, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, ref, shallowRef } from "vue";
 
 import { toast } from "vue-sonner";
@@ -11,7 +11,8 @@ import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { dayLabel, monthTitle, shiftMonth } from "@/lib/calendar";
-import { monthRange, stateOf, summarize } from "@/lib/checklist";
+import { copyText } from "@/lib/clipboard";
+import { depositText, monthRange, stateOf, summarize } from "@/lib/checklist";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,10 @@ async function toggle(item: CheckItem) {
     busy.value = null;
   }
 }
+async function copy(item: CheckItem) {
+  if (await copyText(depositText(item))) toast.success("복사했어요");
+  else toast.error("복사하지 못했어요");
+}
 const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘", upcoming: "예정" } as const;
 </script>
 
@@ -87,18 +92,21 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
       <p v-if="data && !data.simple && !data.can_approve" class="text-muted-foreground bg-muted rounded-lg p-3 text-xs">이 키는 승인자로 등록되지 않아 목록만 볼 수 있어요.</p>
 
       <ul v-if="data?.simple" :class="cn('divide-y transition-opacity', loading && 'opacity-60')">
-        <li v-for="i in items" :key="i.key">
-          <button
-            type="button" :disabled="busy === i.key || !(data.can_approve && perms.can('checklist:approve'))"
-            class="hover:bg-accent/40 flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left disabled:cursor-default" @click="toggle(i)"
-          >
+        <li v-for="i in items" :key="i.key" class="space-y-2 px-1 py-3">
+          <div class="flex items-center gap-3">
             <SquareCheck v-if="i.confirmed" class="text-success size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
-            <span class="min-w-0 flex-1">
-              <span :class="cn('block font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}</span>
-              <span :class="cn('tabular block text-xs', stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</span>
-            </span>
-            <span :class="cn('tabular shrink-0 font-semibold', i.confirmed && 'text-muted-foreground')">{{ won(i.amount) }}</span>
-          </button>
+            <div class="min-w-0 flex-1">
+              <div :class="cn('font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}</div>
+              <div :class="cn('tabular text-xs', stateOf(i, today) === 'overdue' ? 'text-destructive' : 'text-muted-foreground')">{{ dayLabel(i.actual) }}</div>
+            </div>
+            <div :class="cn('tabular shrink-0 font-semibold', i.confirmed && 'text-muted-foreground')">{{ won(i.amount) }}</div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <Button variant="outline" size="icon" aria-label="입금 계좌와 금액 복사" @click="copy(i)"><Copy class="size-4" /></Button>
+            <Button
+              size="sm" :variant="i.confirmed ? 'outline' : 'default'" :disabled="busy === i.key || !(data.can_approve && perms.can('checklist:approve'))" @click="toggle(i)"
+            >{{ i.confirmed ? "확인 취소" : "확인 완료" }}</Button>
+          </div>
         </li>
       </ul>
 
