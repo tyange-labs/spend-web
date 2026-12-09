@@ -1,4 +1,4 @@
-import type { Checklist, Notices, Recommendations, ReportDetail, Limit, Plan, Spend } from "@/api/types";
+import type { Checklist, Notices, Recommendations, Reserve, ReportDetail, Limit, Plan, Spend } from "@/api/types";
 import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
 
 /**
@@ -7,7 +7,7 @@ import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
  */
 const MERCHANTS: [string, string, number][] = [
   ["우리동네 편의점", "편의점", 3200], ["우리동네 편의점", "편의점", 5400], ["모카 카페", "카페", 4500], ["모카 카페", "카페", 3800],
-  ["국수집", "외식", 9000], ["배달앱", "배달", 18000], ["약국", "의료", 3000], ["문구점", "기타", 2500], ["빵집", "외식", 6200], ["편의점 24", "편의점", 2100],
+  ["국수집", "외식", 9000], ["배달앱", "배달", 18000], ["약국", "의료", 3000], ["문구점", "미분류", 2500], ["빵집", "외식", 6200], ["편의점 24", "편의점", 2100],
 ];
 
 export function mockSpends(now: Date): Spend[] {
@@ -32,7 +32,7 @@ export function mockSpends(now: Date): Spend[] {
 
 export const mockLimits: Limit[] = [
   { category: "편의점", monthly_limit: 100000 }, { category: "카페", monthly_limit: 70000 }, { category: "외식", monthly_limit: 80000 },
-  { category: "배달", monthly_limit: 100000 }, { category: "의료", monthly_limit: 50000 }, { category: "기타", monthly_limit: 40000 },
+  { category: "배달", monthly_limit: 100000 }, { category: "의료", monthly_limit: 50000 }, { category: "예비비", monthly_limit: 40000 },
 ];
 
 export function mockPlan(now: Date): Plan {
@@ -88,5 +88,7 @@ export const mockRecommendations = (): Recommendations => ({
     { category: "택시", average_monthly: 21_000, suggested: 25_000, current_limit: 30_000 },
     { category: "교통", average_monthly: 0, suggested: 0, current_limit: 40_000 },
   ],
+  reserve_suggested: 20_000, reserve_current: 40_000,
 });
+export const mockReserve = (): Reserve => ({ set: true, limit: 40_000, used: 12_500, remaining: 27_500, uses: [{ category: "편의점", amount: 10_000 }, { category: "미분류", amount: 2_500 }] });
 export const mockNotices = (): Notices => ({ report: { report_id: 2, title: "11/10~12/9 소비 평가", cycle_start: "2026-11-10", cycle_end: "2026-12-09" }, budget: true });

@@ -57,3 +57,6 @@
 - 서비스 주소는 **`https://money.tyange.com`**(범용 이름으로 변경). 사용자가 DNS 레코드 이름을 `spend` → `money`로 바꿔서 **옛 `spend.tyange.com`은 더 이상 열리지 않는다**(이동 설정 없음). 서버의 옛 nginx 사이트와 인증서는 2026-12-08에 정리했다(설정 백업은 서버 `/home/ubuntu/spend.tyange.com.nginx.bak-*`). 서버 폴더 `/home/ubuntu/spend-web`, 저장소 이름 `spend-web`, API 경로 `/spend`(단축어가 씀)는 그대로다.
 - nginx 설정 사본: `deploy/nginx-money.tyange.com.conf`(인증서는 `certbot certonly --nginx -d money.tyange.com`). 서버 CORS(tyange-cms-api `main.rs`)에는 `money.tyange.com`과 옛 주소가 모두 들어 있다.
 - 브라우저는 주소별로 저장 공간이 달라 주소를 옮기면 **API 키로 다시 로그인**해야 한다.
+
+## 예비비 (2026-12-09, 서버 PR `feat/reserve`와 짝)
+- 서버가 `기타`를 `미분류`로 바꾸고 `예비비`를 한도 한 줄로 둔다(자세한 규칙은 서버 CLAUDE.md). 예산 화면(`/budgets`)은 카테고리 줄 맨 끝에 **예비비 줄**(추천 = 카테고리 추천 합의 10%, `reserve_suggested`)을 붙이고, 카테고리와 같은 입력·저장·"추천 금액으로 채우기"·합계 계산을 쓴다(`rows = [...items, reserveItem]`). 맨 위 카드는 "필요 예상 예산"(예비비 포함 합)과 "예비비 잔여"(`GET /spend/reserve`, 마이너스면 빨강) 두 숫자만 둔다. 서버 배포 후에 프런트를 배포한다(`/spend/reserve`가 먼저 있어야 한다).

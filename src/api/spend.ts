@@ -1,6 +1,6 @@
 import { data, USE_MOCK } from "@/api/client";
-import { mockApprove, mockNotices, mockRecommendations, mockReports, mockChecklist, mockLimits, mockPlan, mockSpends } from "@/api/mock";
-import type { AuditEntry, Checklist, Limit, Notices, PermissionList, Plan, Recommendations, ReportDetail, ReportSummary, Spend } from "@/api/types";
+import { mockApprove, mockNotices, mockRecommendations, mockReserve, mockReports, mockChecklist, mockLimits, mockPlan, mockSpends } from "@/api/mock";
+import type { AuditEntry, Checklist, Limit, Notices, PermissionList, Plan, Recommendations, ReportDetail, ReportSummary, Reserve, Spend } from "@/api/types";
 import type { Period } from "@/lib/cycle";
 
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
@@ -52,6 +52,9 @@ export const getReport = (id: number): Promise<ReportDetail> =>
 
 /** 최근 90일 소비로 카테고리별 월 예산을 추천한다. */
 export const getRecommendation = (): Promise<Recommendations> => (USE_MOCK ? delay(mockRecommendations()) : data<Recommendations>("/spend/budget-recommendation"));
+
+/** 이번 달 예비비 한도·사용·잔여. */
+export const getReserve = (): Promise<Reserve> => (USE_MOCK ? delay(mockReserve()) : data<Reserve>("/spend/reserve"));
 
 /** 카테고리 예산(고정 금액)을 여러 개 한 번에 정한다. monthly_limit를 null로 주면 한도를 없앤다. */
 export const putLimits = (limits: { category: string; monthly_limit: number | null }[]): Promise<{ limits: Limit[] }> =>

@@ -36,6 +36,12 @@ describe("budget", () => {
     expect(budgetTotals(items, { 편의점: "145000", 교통: "", 카페: "abc" }).needed).toBe(145_000);
     expect(budgetTotals(items, {}).needed).toBe(0);
   });
+  it("예비비 한 줄을 붙여도 합계·저장·추천 채우기가 다른 카테고리와 같다", () => {
+    const withReserve = [...items, { category: "예비비", average_monthly: 0, suggested: 20_000, current_limit: 40_000 }];
+    expect(budgetTotals(withReserve, { 편의점: "100000", 예비비: "20000" }).needed).toBe(120_000);
+    expect(budgetChanges(withReserve, { 예비비: "20000" }).changes).toEqual([{ category: "예비비", monthly_limit: 20_000 }]);
+    expect(fillSuggested(withReserve, {}).예비비).toBe("20000");
+  });
   it("마크다운의 HTML 태그는 글자로만 보인다", () => {
     const html = renderMarkdown("## 총평\n<script>alert(1)</script>\n- 항목");
     expect(html).toContain("<h2>총평</h2>");

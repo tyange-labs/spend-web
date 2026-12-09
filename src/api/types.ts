@@ -137,6 +137,18 @@ export interface Recommendations {
   /** 기준 기간 중 데이터가 덮는 날수 */
   covered_days: number;
   items: RecommendationItem[];
+  /** 추천 예비비(카테고리 추천 합의 10%) */
+  reserve_suggested: number;
+  reserve_current: number | null;
+}
+
+/** 이번 달 예비비 현황. set=false면 한도가 없다. */
+export interface Reserve {
+  set: boolean;
+  limit: number;
+  used: number;
+  remaining: number;
+  uses: { category: string; amount: number }[];
 }
 
 export interface Notices {
