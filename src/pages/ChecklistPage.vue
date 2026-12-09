@@ -75,7 +75,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         <Button variant="outline" size="sm" class="ml-3" @click="load()">다시 시도</Button>
       </div>
 
-      <div v-if="items.length" class="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div v-if="items.length && !data?.simple" class="flex flex-wrap items-center justify-between gap-3 px-1">
         <div>
           <div class="text-muted-foreground text-xs">이번 달 체크</div>
           <div class="tabular text-lg font-semibold">{{ sum.confirmed }} / {{ sum.total }}건 <span class="text-muted-foreground text-sm font-normal">· {{ won(sum.confirmedAmount) }} / {{ won(sum.amount) }}</span></div>
