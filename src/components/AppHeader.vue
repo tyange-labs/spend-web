@@ -9,11 +9,11 @@ import { canOpenRoute } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 /**
- * 모든 화면이 쓰는 헤더. 왼쪽은 (돌아가기) + 제목, 오른쪽은 이 키로 볼 수 있는 화면으로 가는 아이콘 + 다크 모드 + 로그아웃.
+ * 모든 화면이 쓰는 헤더. 왼쪽은 (돌아가기) + 로고(누르면 홈; 대시보드에서만 서비스 이름 글자도), 오른쪽은 이 키로 볼 수 있는 화면으로 가는 아이콘 + 다크 모드 + 로그아웃.
  * 화면마다 달라지는 것은 `title`·`back`(선택)·`wide`와 `extra` 슬롯(분석의 일별/주별 같은 화면 전용 도구)뿐이다.
  */
 const props = defineProps<{
-  /** 없으면 서비스 이름(대시보드 첫 화면) */
+  /** 화면 이름. 보이지 않는 h1(접근성)로만 쓰고, 없으면(대시보드 첫 화면) 서비스 이름을 글자로 보인다. */
   title?: string;
   /** 돌아가기 대상 라우트 이름(예: 돈 계획 → 설정). 없으면 돌아가기 버튼을 두지 않는다 — 대시보드로 가는 길은 항상 있는 "홈" 아이콘이다. */
   back?: string;
@@ -45,11 +45,12 @@ const nav = computed(() => [
     <div :class="cn('mx-auto flex items-center justify-between gap-2 px-4 py-3 sm:px-6', wide ? 'max-w-6xl' : 'max-w-3xl')">
       <div class="flex min-w-0 items-center gap-2">
         <Button v-if="showBack" variant="ghost" size="icon" aria-label="돌아가기" @click="router.push({ name: props.back! })"><ArrowLeft class="size-4" /></Button>
-        <template v-if="title"><h1 class="truncate text-sm font-semibold">{{ title }}</h1></template>
-        <template v-else>
-          <div class="bg-foreground text-background grid size-7 shrink-0 place-items-center rounded-md text-xs font-bold">₩</div>
-          <span class="truncate text-sm font-semibold">돈 대시보드</span>
-        </template>
+        <!-- 화면 제목 글자는 보이지 않게 둔다(지금 화면은 눌린 아이콘으로 알 수 있다). 스크린리더용 h1만 남긴다. -->
+        <h1 v-if="title" class="sr-only">{{ title }}</h1>
+        <button type="button" class="flex min-w-0 items-center gap-2" aria-label="대시보드 홈" @click="router.push({ name: 'dashboard' })">
+          <span class="bg-foreground text-background grid size-7 shrink-0 place-items-center rounded-md text-xs font-bold">₩</span>
+          <span v-if="!title" class="truncate text-sm font-semibold">돈 대시보드</span>
+        </button>
       </div>
       <div class="flex shrink-0 items-center gap-0.5">
         <slot name="extra" />
