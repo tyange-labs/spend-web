@@ -27,8 +27,9 @@ const loading = ref(true);
 const error = ref<string | null>(null);
 const busy = ref<string | null>(null);
 
-async function load() {
-  loading.value = true;
+/** `silent`이면 목록을 흐리게 하지 않고 조용히 다시 받는다(낙관적 갱신 뒤 서버 값으로 맞출 때). */
+async function load(silent = false) {
+  if (!silent) loading.value = true;
   error.value = null;
   try {
     const r = monthRange(month.value);
@@ -79,15 +80,18 @@ const confirmLabel = computed(() => (picked.value.some((i) => !i.confirmed) ? "�
 async function confirmPicked() {
   const approve = picked.value.some((i) => !i.confirmed);
   const targets = picked.value.filter((i) => i.confirmed !== approve);
+  const keys = new Set(targets.map((i) => i.key));
+  // 화면을 먼저 바꾼다(서버 응답을 기다리면 모바일 회선에서 눈에 띄게 느리다). 실패하면 서버 값으로 되돌린다.
+  if (data.value) data.value = { ...data.value, items: data.value.items.map((i) => (keys.has(i.key) ? { ...i, confirmed: approve, approved_by_me: approve } : i)) };
+  selected.value = new Set();
   busy.value = "bulk";
   try {
-    for (const i of targets) await setApproval(i.key, approve);
-    selected.value = new Set();
-    await load();
+    await Promise.all(targets.map((i) => setApproval(i.key, approve)));
     toast.success(approve ? "확인 완료했어요" : "확인을 취소했어요");
+    void load(true);
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "처리하지 못했어요");
-    await load();
+    await load(true);
   } finally {
     busy.value = null;
   }
@@ -134,7 +138,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
 
       <ul v-if="data?.simple" :class="cn('divide-y transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
-          <button type="button" class="hover:bg-accent/40 flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left" @click="pick(i.key)">
+          <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg px-1 py-3 text-left" @click="pick(i.key)">
             <SquareCheck v-if="selected.has(i.key)" class="text-primary size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
             <span class="min-w-0 flex-1">
               <span :class="cn('flex items-center gap-1.5 font-medium', i.confirmed && 'text-muted-foreground line-through')">{{ i.title }}<Check v-if="i.confirmed" class="text-success size-4 shrink-0 no-underline" /></span>
