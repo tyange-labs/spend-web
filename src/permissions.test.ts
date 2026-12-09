@@ -5,14 +5,14 @@ import type { PermissionList } from "@/api/types";
 import { canOpenRoute, landingRoute } from "@/lib/access";
 import { usePermissions } from "@/stores/permissions";
 
-const ALL = ["kpi:read", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
+const ALL = ["kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
 const list = (granted: string[]): PermissionList => ({ role: "partner", permissions: ALL.map((id) => ({ id, label: id, granted: granted.includes(id) })) });
 const stub = { template: "<i/>" };
 const mk = () => createRouter({
   history: createMemoryHistory(),
   routes: [
-    { path: "/", name: "dashboard", component: stub, meta: { requires: ["kpi:read", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
-    { path: "/calendar", name: "calendar", component: stub, meta: { requires: ["calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
+    { path: "/", name: "dashboard", component: stub, meta: { requires: ["kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
+    { path: "/calendar", name: "calendar", component: stub, meta: { requires: ["calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card"] } },
     { path: "/analysis", name: "analysis", component: stub, meta: { requires: ["analysis:read"] } },
     { path: "/payments", name: "payments", component: stub, meta: { requires: ["payments:read"] } },
     { path: "/checklist", name: "checklist", component: stub, meta: { requires: ["checklist:read"] } },

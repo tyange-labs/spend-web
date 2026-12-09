@@ -36,7 +36,7 @@ export const getChecklist = (from: string, to: string): Promise<Checklist> =>
 export const setApproval = (key: string, approve: boolean): Promise<unknown> =>
   USE_MOCK ? delay(mockApprove(key, approve)) : data(`/spend/checklist/${approve ? "approve" : "unapprove"}`, { method: "POST", body: { key } });
 
-const ALL_PERMISSIONS = ["reports:read", "budgets:read", "budgets:write", "kpi:read", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
+const ALL_PERMISSIONS = ["reports:read", "budgets:read", "budgets:write", "kpi:read", "calendar:spend", "calendar:income", "calendar:loan", "calendar:fixed", "calendar:card", "analysis:read", "payments:read", "checklist:read", "checklist:approve", "history:read", "plan:write"];
 /** 이 키가 가진 권한(`자원:동작`). 관리자·대시보드 키는 전부 true, 파트너는 관리자가 준 것만. */
 export const getPermissions = (): Promise<PermissionList> =>
   USE_MOCK
