@@ -36,10 +36,10 @@ describe("다음 주기 고정비용", () => {
 describe("고정비용 라벨", () => {
   it("이름을 큰 분류로 묶어 금액이 큰 순으로 잇고 기타는 뺀다", () => {
     const items = [
-      { title: "C손해보험", amount: 60_000 }, { title: "D 멤버십", amount: 10_000 }, { title: "E 클라우드 AWS 요금", amount: 20_000 },
+      { title: "C손해보험", amount: 60_000 }, { title: "D 애플 할부 ①", amount: 100_000 }, { title: "D 멤버십", amount: 10_000 }, { title: "E 클라우드 AWS 요금", amount: 20_000 },
       { title: "F 통신요금", amount: 50_000 }, { title: "전기요금(변동)", amount: 35_000 }, { title: "이름 없는 비용", amount: 1_000 },
     ];
-    expect(fixedLabelNames(items)).toBe("보험료 + 통신비 + 공과금 + 구독 비용");
+    expect(fixedLabelNames(items)).toBe("할부 + 보험료 + 통신비 + 공과금 + 구독 비용");
     expect(fixedLabelNames([])).toBe("");
   });
 });

@@ -27,13 +27,14 @@ export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
 }
 
 const CATEGORY_RULES: [string, RegExp][] = [
+  ["할부", /할부/],
   ["보험료", /보험/],
   ["구독 비용", /구독|멤버십|iCloud|1Password|AWS|넷플릭스|유튜브|Spotify|ChatGPT|Claude/i],
   ["통신비", /통신|KT|SKT|LGU/i],
   ["공과금", /전기|가스|수도|관리비/],
 ];
 
-/** 고정비용 이름을 큰 분류로: 보험료·구독 비용·통신비·공과금, 어디에도 안 맞으면 기타. */
+/** 고정비용 이름을 큰 분류로: 할부·보험료·구독 비용·통신비·공과금, 어디에도 안 맞으면 기타. */
 export function fixedCategoryOf(title: string): string {
   return CATEGORY_RULES.find(([, re]) => re.test(title))?.[0] ?? "기타";
 }
