@@ -39,7 +39,7 @@
 - 헤더: 화면 제목 글자는 보이지 않고(스크린리더용 h1만) 로고가 홈 버튼이다. 서비스 이름 글자는 대시보드·넓은 화면에서만.
 
 ## 분석 (`/analysis`)·대시보드 구성
-- 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.
+- 메인(`/`)은 KPI 카드 + **소비 캘린더**(`components/calendar/SpendCalendar.vue`, `/calendar` 페이지도 같은 컴포넌트). 일별 지출 막대(`DailyBars`)와 카테고리 도넛(`CategoryTotals`)은 **분석 탭(`/analysis`)** 으로 옮겼고 일별/주별 전환도 거기 있고, **전환 토글은 헤더가 아니라 막대 차트 카드 안**(`DailyBars`의 `v-model:unit`; 12/9 사용자 지적 "토글이 밖에 있을 이유가 없다")이다. 헤더 아이콘: 분석·체크리스트·결제 내역·설정.
 
 ## 소비 캘린더 (`/calendar`)
 - 날짜 계산은 **date-fns**(`src/lib/calendar.ts`: 월 격자·달 이동), 그리기는 `CalendarPage.vue`가 직접 한다(캘린더 라이브러리 없음). 항목은 일정(`occurrences`, 반복 펼침) + 날짜별 지출 합 한 건.
