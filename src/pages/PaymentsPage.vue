@@ -89,12 +89,12 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
         <p v-if="groups.length === 0" class="text-muted-foreground py-10 text-center text-sm">조건에 맞는 결제가 없어요.</p>
 
         <Reveal v-for="(g, i) in groups" :key="g.day" :index="i + 1">
-        <Card :id="`day-${g.day}`" :class="['scroll-mt-20 gap-0 py-0 shadow-xs transition-shadow', focusDay === g.day && 'ring-foreground/40 ring-2']">
-          <div class="bg-muted/40 flex items-baseline justify-between rounded-t-xl px-5 py-2.5 text-sm">
+        <Card :id="`day-${g.day}`" :class="['scroll-mt-20 gap-0 transition-shadow', focusDay === g.day && 'bg-muted/40']">
+          <div class="flex items-baseline justify-between border-b py-2.5 text-sm">
             <span class="font-medium">{{ dayLabel(g.day) }}</span>
             <span class="tabular text-muted-foreground text-xs">{{ won(g.total) }}</span>
           </div>
-          <CardContent class="divide-y px-5">
+          <CardContent class="divide-y">
             <div v-for="r in g.items" :key="r.spend_id" class="flex items-start gap-3 py-3">
               <span class="tabular text-muted-foreground w-11 shrink-0 pt-0.5 text-xs">{{ time(r.spent_at) }}</span>
               <div class="min-w-0 flex-1">

@@ -30,7 +30,7 @@ const triggers = { [Donut.selectors.segment]: tooltip };
 </script>
 
 <template>
-  <Card class="h-full shadow-xs">
+  <Card class="h-full border-t pt-4">
     <CardHeader>
       <CardTitle class="text-sm">카테고리별 소비</CardTitle>
       <CardAction><span class="tabular text-muted-foreground text-xs">{{ rangeLabel }}</span></CardAction>

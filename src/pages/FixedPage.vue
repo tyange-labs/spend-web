@@ -61,7 +61,7 @@ async function save() {
         <template #skeleton><SkeletonRows :count="6" row-height="3.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else class="space-y-4">
-      <Card class="shadow-xs">
+      <Card >
         <CardHeader class="flex flex-row items-center justify-between gap-2">
           <div class="min-w-0">
             <CardTitle class="text-sm">고정비용</CardTitle>

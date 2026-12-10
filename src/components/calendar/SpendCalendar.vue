@@ -103,7 +103,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
     </div>
 
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div :class="cn('bg-border grid grid-cols-7 gap-px overflow-hidden rounded-xl border transition-opacity', loading && 'opacity-60')" role="grid" :aria-label="monthTitle(month)">
+      <div :class="cn('bg-border grid grid-cols-7 gap-px overflow-hidden transition-opacity', loading && 'opacity-60')" role="grid" :aria-label="monthTitle(month)">
         <div v-for="w in WEEKDAYS" :key="w" class="bg-card text-muted-foreground py-1.5 text-center text-xs" role="columnheader">{{ w }}</div>
         <template v-for="wk in weeks" :key="wk[0]">
           <button
@@ -125,8 +125,8 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
         </template>
       </div>
 
-      <Card>
-        <CardContent class="flex flex-col gap-2 p-4">
+      <Card class="border-t pt-4">
+        <CardContent class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold">{{ dayLabel(selected) }}<span v-if="selected === today" class="text-muted-foreground font-normal"> · 오늘</span></h2>
           <ul v-if="dayList.length" class="divide-y">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">

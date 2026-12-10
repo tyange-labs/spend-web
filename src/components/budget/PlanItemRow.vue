@@ -39,7 +39,7 @@ const sel = "border-input bg-background h-9 w-full rounded-md border px-2 text-s
 
 <template>
   <div :class="cn(!nested && 'rounded-lg', nested && 'pl-3')">
-    <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg px-1 py-2.5 text-left" :aria-expanded="open" @click="open = !open">
+    <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg py-2.5 text-left" :aria-expanded="open" @click="open = !open">
       <span class="min-w-0 flex-1">
         <span class="block truncate text-sm font-medium">{{ item.title || "새 항목" }}</span>
         <span class="tabular text-muted-foreground block text-xs">{{ when }}</span>
@@ -49,7 +49,7 @@ const sel = "border-input bg-background h-9 w-full rounded-md border px-2 text-s
     </button>
     <div class="tl-fold" :data-open="open">
       <div class="tl-fold__inner">
-        <div class="grid gap-3 px-1 pt-1 pb-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <div class="grid gap-3 pt-1 pb-3 sm:grid-cols-2 [&>*]:min-w-0">
           <div class="space-y-1.5 sm:col-span-2"><Label>이름</Label><Input :model-value="item.title" placeholder="이름" @update:model-value="(v) => (variant === 'card' ? emit('rename', String(v)) : (item.title = String(v)))" /></div>
           <div class="space-y-1.5"><Label>금액 (원)</Label><Input v-model.number="item.amount" type="number" inputmode="numeric" min="0" /></div>
           <div class="space-y-1.5"><Label>날짜</Label><Input v-model="item.date" type="date" class="w-full min-w-0" /></div>

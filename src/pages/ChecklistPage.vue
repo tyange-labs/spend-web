@@ -157,10 +157,10 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         </li>
       </ul>
 
-      <ul v-else :class="cn('space-y-2 transition-opacity', loading && 'opacity-60')">
+      <ul v-else :class="cn('divide-y border-t transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
-          <Card :class="cn(i.confirmed && 'border-success/40')">
-            <CardContent class="space-y-3 p-4">
+          <Card class="gap-0">
+            <CardContent class="space-y-3 py-4">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
