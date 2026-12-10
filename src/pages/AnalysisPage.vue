@@ -6,7 +6,7 @@ import CategoryTotals from "@/components/dashboard/CategoryTotals.vue";
 import DailyBars from "@/components/dashboard/DailyBars.vue";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
-import { FileText, PiggyBank } from "@lucide/vue";
+import { FileText } from "@lucide/vue";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import Reveal from "@/ux/vue/Reveal.vue";
@@ -34,9 +34,8 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
         불러오지 못했어요: {{ d.error.value }}
         <Button variant="outline" size="sm" class="ml-3" @click="d.load()">다시 시도</Button>
       </div>
-      <div v-if="perms.can('reports:read') || perms.canAny(['budgets:read', 'budgets:write'])" class="mb-4 flex flex-wrap gap-2">
+      <div v-if="perms.can('reports:read')" class="mb-4 flex flex-wrap gap-2">
         <Button v-if="perms.can('reports:read')" variant="outline" size="sm" @click="router.push({ name: 'reports' })"><FileText class="mr-1 size-4" />평가 보고서<span v-if="badges.analysis" class="bg-destructive ml-1.5 size-2 rounded-full" aria-label="새 보고서" /></Button>
-        <Button v-if="perms.canAny(['budgets:read', 'budgets:write'])" variant="outline" size="sm" @click="router.push({ name: 'budgets' })"><PiggyBank class="mr-1 size-4" />예산</Button>
       </div>
       <CrossfadeSwap :loading="!booted">
         <template #skeleton>
