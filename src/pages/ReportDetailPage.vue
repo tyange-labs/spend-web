@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { getReport } from "@/api/spend";
+import { useBadges } from "@/stores/badges";
 import type { ReportDetail } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 
 const route = useRoute();
+const badges = useBadges();
 const report = ref<ReportDetail | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -19,6 +21,7 @@ const range = computed(() => (report.value ? `${report.value.cycle_start.replace
 onMounted(async () => {
   try {
     report.value = await getReport(Number(route.params.id));
+    badges.markSeen(report.value.report_id);
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {

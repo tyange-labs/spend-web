@@ -11,6 +11,7 @@ import { calendarEntries, dayLabel } from "@/lib/calendar";
 import { monthRange, stateOf } from "@/lib/checklist";
 import { kstDate } from "@/lib/cycle";
 import { won } from "@/lib/format";
+import { useBadges } from "@/stores/badges";
 import { usePermissions } from "@/stores/permissions";
 
 // 메인의 "오늘": 오늘 확인이 필요하거나 확인할 수 있는 출납, 오늘 나가는 예정(카드대금·고정비용)·들어오는 수입.
@@ -18,6 +19,7 @@ import { usePermissions } from "@/stores/permissions";
 const props = defineProps<{ plan: Plan | null }>();
 const router = useRouter();
 const perms = usePermissions();
+const badges = useBadges();
 const pad = (n: number) => String(n).padStart(2, "0");
 const t = kstDate(new Date());
 const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
@@ -56,6 +58,7 @@ async function confirm(item: CheckItem) {
     await setApproval(item.key, true);
     toast.success("확인 완료했어요");
     void load();
+    void badges.refresh(true);
   } catch (e) {
     list.value = before;
     toast.error(e instanceof Error ? e.message : "처리하지 못했어요");

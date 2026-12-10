@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
 import { ArrowLeft, ChartColumn, House, List, ListChecks, LogOut, Moon, Settings, Sun } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/stores/auth";
+import { useBadges } from "@/stores/badges";
+import { usePermissions } from "@/stores/permissions";
 import { canOpenRoute } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +26,10 @@ const props = defineProps<{
 const auth = useAuth();
 const router = useRouter();
 const route = useRoute();
+const badges = useBadges();
+const perms = usePermissions();
+onMounted(() => { if (perms.loaded) void badges.refresh(); });
+const dotOf = (name: string) => (name === "analysis" ? badges.analysis : name === "checklist" ? badges.checklist : false);
 const isDark = useDark();
 const toggleDark = useToggle(isDark);
 const logout = () => { auth.logout(); router.push({ name: "login" }); };
@@ -57,7 +63,7 @@ const nav = computed(() => [
         <Button
           v-for="n in nav" :key="n.name" variant="ghost" size="icon" :aria-label="n.label" :aria-current="route.name === n.name ? 'page' : undefined"
           :class="route.name === n.name && 'bg-muted'" @click="router.push({ name: n.name })"
-        ><component :is="n.icon" class="size-4" /></Button>
+        ><span class="relative"><component :is="n.icon" class="size-4" /><span v-if="dotOf(n.name)" class="bg-destructive ring-background absolute -top-1 -right-1 size-2 rounded-full ring-2" aria-label="새 소식" /></span></Button>
         <Button variant="ghost" size="icon" aria-label="다크 모드" @click="toggleDark()"><Sun v-if="isDark" class="size-4" /><Moon v-else class="size-4" /></Button>
         <Button variant="ghost" size="icon" aria-label="로그아웃" @click="logout"><LogOut class="size-4" /></Button>
       </div>
