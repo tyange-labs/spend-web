@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecommendationItem } from "@/api/types";
-import { budgetChanges, budgetTotals, fillSuggested, parseLimit, projectedEndBalance } from "@/lib/budget";
+import { budgetChanges, budgetTotals, essentialLeft, fillSuggested, flexLeft, flexSpent, parseLimit, projectedEndBalance, spentByCategory } from "@/lib/budget";
 import { renderMarkdown } from "@/lib/markdown";
 
 const items: RecommendationItem[] = [
@@ -50,21 +50,53 @@ describe("budget", () => {
   });
 });
 
+const ESS = ["의료", "배달", "카페", "구독", "교통", "예비비"];
+const rec = (category: string, current: number | null): RecommendationItem => ({ category, average_monthly: 0, suggested: 0, current_limit: current });
+
+describe("필수 보호 + 재량 한 숫자", () => {
+  const rows = [rec("교통", 40_000), rec("카페", 60_000), rec("예비비", 50_000), rec("쇼핑", 100_000)];
+  const inputs = { 교통: "40000", 카페: "60000", 예비비: "50000", 쇼핑: "100000" };
+  const spent = spentByCategory([
+    { category: "교통", amount: 10_000 }, { category: "카페", amount: 70_000 }, { category: "쇼핑", amount: 20_000 }, { category: "편의점", amount: 30_000 }, { category: "편의점", amount: -5_000 },
+  ]);
+  it("카테고리별 지출 합은 환불(음수)까지 합친다", () => {
+    expect(spent).toEqual({ 교통: 10_000, 카페: 70_000, 쇼핑: 20_000, 편의점: 25_000 });
+  });
+  it("필수 남은 한도: 넘겨 쓴 카페(−10,000)는 0이고 다른 필수가 메우지 않는다", () => {
+    expect(essentialLeft(rows, inputs, spent, ESS)).toBe(30_000 + 0 + 50_000);
+  });
+  it("재량 남은 한도: 필수가 아닌 모든 카테고리 지출(쇼핑·편의점)을 한 숫자에서 뺀다. 한 숫자가 없으면 0", () => {
+    expect(flexSpent(spent, ESS)).toBe(45_000);
+    expect(flexLeft(150_000, spent, ESS)).toBe(105_000);
+    expect(flexLeft(40_000, spent, ESS)).toBe(0);
+    expect(flexLeft(null, spent, ESS)).toBe(0);
+  });
+  it("재량을 넘겨 써도 필수 남은 한도는 그대로다(필수 몫을 건드리지 않는다)", () => {
+    const heavy = spentByCategory([{ category: "쇼핑", amount: 500_000 }]);
+    expect(essentialLeft(rows, inputs, heavy, ESS)).toBe(40_000 + 60_000 + 50_000);
+  });
+  it("한도 없는 필수 카테고리는 남은 한도 0", () => {
+    expect(essentialLeft([rec("교통", null)], { 교통: "" }, {}, ESS)).toBe(0);
+  });
+});
+
 describe("projectedEndBalance (기간 끝 예상 잔액)", () => {
-  it("센 뒤 쓴 돈이 없으면 예산 전부를 뺀다", () => {
-    expect(projectedEndBalance(433_000, 435_000, 0)).toBe(-2_000);
+  it("쓴 돈이 없으면 필수·재량 남은 한도 전부를 뺀다", () => {
+    expect(projectedEndBalance(433_000, 0, 80_000, 150_000)).toBe(203_000);
   });
-  it("센 뒤 쓴 돈은 현금에서도 빠진다(예산 합이 같으면 쓴 돈과 상관없이 같은 값)", () => {
-    // 예산 안에서 썼다면 '쓴 돈 + 남은 예산' = 예산 합이라 결과가 같아야 한다 — 빠뜨리면 쓴 만큼 높게 나왔다.
-    expect(projectedEndBalance(433_000, 435_000, 6_200)).toBe(projectedEndBalance(433_000, 435_000, 0));
+  it("센 뒤 쓴 돈은 현금에서도 빠진다 — 재량 안에서 쓰면 쓴 만큼 남은 재량이 줄어 결과는 같다", () => {
+    const before = projectedEndBalance(433_000, 0, 80_000, 150_000);
+    const afterSpending = projectedEndBalance(433_000, 50_000, 80_000, 100_000);
+    expect(afterSpending).toBe(before);
   });
-  it("예산을 넘게 썼으면 쓴 만큼만 빠진다", () => {
-    expect(projectedEndBalance(433_000, 435_000, 500_000)).toBe(-67_000);
+  it("재량을 넘겨 쓰면 초과분만큼 예상 잔액이 바로 줄어든다(다른 한도가 메우지 않는다)", () => {
+    const within = projectedEndBalance(433_000, 150_000, 80_000, 0);
+    const over = projectedEndBalance(433_000, 200_000, 80_000, 0);
+    expect(over).toBe(within - 50_000);
   });
-  it("대시보드 잔액(센 값 − 쓴 돈)에서 남은 예산을 뺀 값과 같다", () => {
-    const kept = 500_000, outflow = 67_577, needed = 435_000, spent = 6_200;
-    const nowBalance = kept - spent;
-    expect(projectedEndBalance(kept - outflow, needed, spent)).toBe(nowBalance - outflow - (needed - spent));
+  it("대시보드 잔액(센 값 − 쓴 돈)에서 남은 한도들을 뺀 값과 같다", () => {
+    const kept = 500_000, outflow = 67_577, spent = 6_200, eLeft = 80_000, fLeft = 143_800;
+    expect(projectedEndBalance(kept - outflow, spent, eLeft, fLeft)).toBe(kept - spent - outflow - eLeft - fLeft);
   });
 });
 

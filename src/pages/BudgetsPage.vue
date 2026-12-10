@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { getRecommendation, getSpends, putLimits } from "@/api/spend";
+import { getRecommendation, getSpends, putFlex, putLimits } from "@/api/spend";
 import type { PlanItem, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import PlanItemRow from "@/components/budget/PlanItemRow.vue";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
-import { budgetChanges, budgetTotals, fillSuggested, projectedEndBalance } from "@/lib/budget";
+import { budgetChanges, budgetTotals, ESSENTIAL_DEFAULT, essentialLeft, FLEX_KEY, flexLeft, isEssential, parseLimit, projectedEndBalance, spentByCategory } from "@/lib/budget";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -52,7 +52,20 @@ const items = computed(() => (data.value?.items ?? []).filter((i) => i.average_m
 // 예비비는 카테고리 줄 맨 끝에 붙는 한 줄이다(저장·합계 계산은 다른 카테고리와 같다).
 const reserveItem = computed<RecommendationItem>(() => ({ category: "예비비", average_monthly: 0, suggested: data.value?.reserve_suggested ?? 0, current_limit: data.value?.reserve_current ?? null }));
 const rows = computed(() => [...items.value, reserveItem.value]);
-const totals = computed(() => budgetTotals(rows.value, inputs.value));
+// 필수(보호)는 카테고리별 한도, 재량은 한 숫자. 서버가 정본(`essential`)이고 없으면 기본값.
+const essential = computed(() => data.value?.essential ?? ESSENTIAL_DEFAULT);
+const essentialRows = computed(() => rows.value.filter((r) => isEssential(r.category, essential.value)));
+// 필수 줄: 예비비는 맨 끝
+const essentialItems = computed(() => essentialRows.value);
+const flexItems = computed(() => items.value.filter((r) => !isEssential(r.category, essential.value)));
+const flexRow = computed(() => ({
+  average: flexItems.value.reduce((a, r) => a + r.average_monthly, 0),
+  suggested: flexItems.value.reduce((a, r) => a + r.suggested, 0),
+  names: flexItems.value.map((r) => r.category).join("·"),
+}));
+const flexValue = computed(() => { const v = parseLimit(inputs.value[FLEX_KEY] ?? ""); return v ?? null; });
+const totals = computed(() => ({ ...budgetTotals(essentialRows.value, inputs.value), flex: flexValue.value ?? 0 }));
+const needed = computed(() => totals.value.needed + totals.value.flex);
 // 일정을 고치는 대로 고정비용 링크 카드의 합이 바뀐다(저장 전 값 기준). 예산 합계에는 더하지 않는다.
 const fixed = computed(() => {
   try { return periodFixedCosts(ed.plan.value, new Date()); } catch { return periodFixedCosts(null, new Date()); }
@@ -61,15 +74,19 @@ const groups = computed(() => groupPlan(ed.plan.value.items));
 const loanTotal = computed(() => groups.value.loan.reduce((s, i) => s + Math.abs(i.amount), 0));
 const periodStart = computed({ get: () => ed.plan.value.period_start ?? "", set: (v: string) => { ed.plan.value.period_start = v; } });
 const periodEnd = computed({ get: () => ed.plan.value.period_end ?? "", set: (v: string) => { ed.plan.value.period_end = v; } });
-// 앞으로 쓸 변동 지출: 카테고리 예산 합(예비비 포함)에서 이 기간에 이미 쓴 결제(센 시각 이후)를 뺀 값. 쓸수록 줄고, 예산을 넘겨 쓰면 0이다.
+// 센 뒤 이미 쓴 돈(현금에서 빠진 것)과 이번 주기 카테고리별 지출. 필수 남은 한도·재량 남은 한도는 카테고리/재량별로 따로 구해 초과분을 다른 한도가 메우지 못하게 한다.
 const spentSince = ref(0);
-const remainingBudget = computed(() => Math.max(0, totals.value.needed - spentSince.value));
+const spentCat = ref<Record<string, number>>({});
+const essentialLeftValue = computed(() => essentialLeft(rows.value, inputs.value, spentCat.value, essential.value));
+const flexLeftValue = computed(() => flexLeft(flexValue.value, spentCat.value, essential.value));
 const parts = computed(() => ed.previewParts.value);
 // 센 시각 이후 이미 쓴 돈(오늘까지의 지출)은 잔액에서 빠지고, 앞으로 쓸 변동 예산도 빠진다.
-const projected = computed(() => (parts.value ? projectedEndBalance(parts.value.end, totals.value.needed, spentSince.value) : null));
+const projected = computed(() => (parts.value ? projectedEndBalance(parts.value.end, spentSince.value, essentialLeftValue.value, flexLeftValue.value) : null));
 const projectedGap = computed(() => (projected.value === null ? null : targetGap(projected.value, Number(ed.plan.value.allowance_target) || 0)));
 const breakdownOpen = ref(false);
-const budgetDirty = computed(() => { const b = budgetChanges(rows.value, inputs.value); return b.changes.length > 0 || b.invalid !== null; });
+const flexInvalid = computed(() => parseLimit(inputs.value[FLEX_KEY] ?? "") === undefined);
+const flexChanged = computed(() => !flexInvalid.value && flexValue.value !== (data.value?.flex_current ?? null));
+const budgetDirty = computed(() => { const b = budgetChanges(essentialRows.value, inputs.value); return b.changes.length > 0 || b.invalid !== null || flexInvalid.value || flexChanged.value; });
 const hasChanges = computed(() => (canWrite.value && budgetDirty.value) || (canPlan.value && ed.dirty.value));
 const periodLabel = computed(() => {
   const s = ed.plan.value.period_start, e = ed.plan.value.period_end;
@@ -94,15 +111,24 @@ async function load() {
     ]);
     data.value = rec;
     spentSince.value = 0;
+    spentCat.value = {};
     if (canPlan.value && ed.plan.value.period_start && ed.plan.value.period_end) {
       try {
         const at = ed.plan.value.balance_at ?? "";
         const list = await getSpends(periodOf(ed.plan.value, new Date()));
         // 취소·환불(음수)도 함께 합쳐 대시보드 잔액과 같은 값으로 맞춘다.
         spentSince.value = Math.max(0, list.filter((s) => !at || s.spent_at > at).reduce((a, s) => a + s.amount, 0));
+        spentCat.value = spentByCategory(list);
       } catch { /* 결제를 못 받으면 쓴 돈 0으로 본다(권한 없는 키 등) */ }
     }
-    if (rec) inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
+    if (rec) {
+      const map = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
+      // 재량 한 숫자: 저장된 값, 없으면 예전 재량 카테고리 한도의 합(저장하면 그 값이 한 숫자가 된다).
+      const ess = rec.essential ?? ESSENTIAL_DEFAULT;
+      const legacy = rec.items.filter((i) => !isEssential(i.category, ess)).reduce((a, i) => a + (i.current_limit ?? 0), 0);
+      const flex = rec.flex_current ?? (legacy > 0 ? legacy : null);
+      inputs.value = { ...map, [FLEX_KEY]: flex === null ? "" : String(flex) };
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -111,14 +137,20 @@ async function load() {
 }
 onMounted(load);
 
-const fill = () => { inputs.value = fillSuggested(rows.value, inputs.value); };
+const fill = () => {
+  const next = { ...inputs.value };
+  for (const it of essentialRows.value) if (it.suggested > 0) next[it.category] = String(it.suggested);
+  if (flexRow.value.suggested > 0) next[FLEX_KEY] = String(flexRow.value.suggested);
+  inputs.value = next;
+};
 const mark = (item: PlanItem) => { fresh.add(item); return item; };
 const addIncome = () => mark(ed.add({ kind: "income", layer: "income", repeat: null }));
 
 async function save() {
   if (saving.value) return;
-  const b = budgetChanges(rows.value, inputs.value);
-  if (canWrite.value && b.invalid) return void toast.error(`${b.invalid} 금액을 확인해 주세요(1원 이상 숫자)`);
+  const b = budgetChanges(essentialRows.value, inputs.value);
+  if (canWrite.value && b.invalid) return void toast.error(`${b.invalid} 금액을 확인해 주세요(숫자만)`);
+  if (canWrite.value && flexInvalid.value) return void toast.error("재량 금액을 확인해 주세요(숫자만)");
   if (canPlan.value) {
     const err = ed.check();
     if (err) return void toast.error(err);
@@ -126,6 +158,7 @@ async function save() {
   saving.value = true;
   try {
     if (canWrite.value && b.changes.length) await putLimits(b.changes);
+    if (canWrite.value && flexChanged.value) await putFlex(flexValue.value);
     if (canPlan.value) await ed.save();
     toast.success("저장했어요");
     await load();
@@ -193,7 +226,7 @@ async function save() {
             <Card class="shadow-xs">
               <CardContent class="space-y-1 p-4">
                 <div class="text-muted-foreground text-xs">필요 예상 예산</div>
-                <div class="tabular text-2xl font-semibold tracking-tight" data-testid="needed-total">{{ won(totals.needed) }}</div>
+                <div class="tabular text-2xl font-semibold tracking-tight" data-testid="needed-total">{{ won(needed) }}</div>
               </CardContent>
             </Card>
 
@@ -207,17 +240,22 @@ async function save() {
             </div>
             <Card class="shadow-xs">
               <CardContent class="divide-y p-0">
-                <div v-for="i in items" :key="i.category" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_15rem]">
+                <div class="text-muted-foreground px-4 pt-3 pb-1 text-xs font-medium">필수</div>
+                <div v-for="i in essentialItems" :key="i.category" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_15rem]">
                   <div class="font-medium">{{ i.category }}</div>
                   <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }}</div>
                   <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ i.suggested > 0 ? won(i.suggested) : "—" }}</div>
                   <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
                 </div>
+                <div class="text-muted-foreground px-4 pt-3 pb-1 text-xs font-medium">재량</div>
                 <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_15rem]">
-                  <div class="font-medium">예비비</div>
-                  <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right">—</div>
-                  <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ reserveItem.suggested > 0 ? won(reserveItem.suggested) : "—" }}</div>
-                  <LimitInput v-model="inputs['예비비']" label="예비비" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
+                  <div>
+                    <div class="font-medium">재량</div>
+                    <div v-if="flexRow.names" class="text-muted-foreground text-xs">{{ flexRow.names }}</div>
+                  </div>
+                  <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ flexRow.average > 0 ? won(flexRow.average) : "—" }}</div>
+                  <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</div>
+                  <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
                 </div>
               </CardContent>
             </Card>
@@ -266,7 +304,8 @@ async function save() {
                   <li v-if="spentSince > 0" class="flex justify-between py-2"><span class="text-muted-foreground">오늘까지의 지출</span><span>−{{ won(spentSince) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 수입</span><span>+{{ won(parts.income) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 지출(카드대금·직접 출금)</span><span>−{{ won(parts.outflow) }}</span></li>
-                  <li class="flex justify-between py-2"><span class="text-muted-foreground">남은 예산(예비비 포함)</span><span>−{{ won(remainingBudget) }}</span></li>
+                  <li class="flex justify-between py-2"><span class="text-muted-foreground">필수 남은 한도</span><span>−{{ won(essentialLeftValue) }}</span></li>
+                  <li class="flex justify-between py-2"><span class="text-muted-foreground">재량 남은 한도</span><span>−{{ won(flexLeftValue) }}</span></li>
                 </ul>
               </div>
             </div>

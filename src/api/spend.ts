@@ -1,6 +1,6 @@
 import { data, USE_MOCK } from "@/api/client";
-import { mockApprove, mockNotices, mockRecommendations, mockReports, mockChecklist, mockLimits, mockPlan, mockSpends } from "@/api/mock";
-import type { AuditEntry, Checklist, Limit, Notices, PermissionList, Plan, Recommendations, ReportDetail, ReportSummary, Spend } from "@/api/types";
+import { mockApprove, mockNotices, mockSpendable, mockRecommendations, mockReports, mockChecklist, mockLimits, mockPlan, mockSpends } from "@/api/mock";
+import type { AuditEntry, Checklist, Limit, Notices, Spendable, PermissionList, Plan, Recommendations, ReportDetail, ReportSummary, Spend } from "@/api/types";
 import type { Period } from "@/lib/cycle";
 
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
@@ -59,3 +59,11 @@ export const putLimits = (limits: { category: string; monthly_limit: number | nu
 
 /** 메인 화면 알림: 주기 첫날의 보고서, 매월 1일의 예산 안내. */
 export const getNotices = (): Promise<Notices> => (USE_MOCK ? delay(mockNotices()) : data<Notices>("/spend/notices"));
+
+/** 재량 한 숫자(월 예산)를 정한다. null이면 없앤다. 목 모드에서는 저장하지 않고 성공만 돌려준다. */
+export const putFlex = (flex: number | null): Promise<unknown> =>
+  USE_MOCK ? delay({ flex_budget: flex }) : data("/spend/flex", { method: "PUT", body: { flex_budget: flex } });
+
+/** 지금 쓸 수 있는 돈과 하루 한도. 돈 계획이 없거나 서버가 아직 모르면 null. */
+export const getSpendable = (): Promise<Spendable | null> =>
+  USE_MOCK ? delay(mockSpendable()) : data<Spendable | null>("/spend/spendable").catch(() => null);

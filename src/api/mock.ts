@@ -1,4 +1,4 @@
-import type { Checklist, Notices, Recommendations, ReportDetail, Limit, Plan, Spend } from "@/api/types";
+import type { Checklist, Notices, Recommendations, Spendable, ReportDetail, Limit, Plan, Spend } from "@/api/types";
 import { cycleOf, eachDay, kstDate } from "@/lib/cycle";
 
 /**
@@ -87,5 +87,7 @@ export const mockRecommendations = (): Recommendations => ({
     { category: "교통", average_monthly: 0, suggested: 0, current_limit: 40_000 },
   ],
   reserve_suggested: 20_000, reserve_current: 40_000,
+  essential: ["의료", "배달", "카페", "구독", "교통", "예비비"], flex_current: 150_000,
 });
+export const mockSpendable = (): Spendable => ({ flex_budget: 150_000, flex_spent: 20_000, flex_left: 130_000, essential_left: 140_000, safe: 900_000, cash_free: 760_000, spendable: 130_000, days_left: 20, per_day: 6_500 });
 export const mockNotices = (): Notices => ({ report: { report_id: 2, title: "11/10~12/9 소비 평가", cycle_start: "2026-11-10", cycle_end: "2026-12-09" }, budget: true });

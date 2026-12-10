@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from "vue";
-import { getPlan, getSpends } from "@/api/spend";
-import type { Plan, Spend } from "@/api/types";
+import { getPlan, getSpendable, getSpends } from "@/api/spend";
+import type { Plan, Spend, Spendable } from "@/api/types";
 import { balanceSeries, categoryTotals, dayTotal, targetGap, daily, weekly, inPeriod, lowPoint, total, upcoming, weekTotal } from "@/lib/aggregate";
 import { usePermissions } from "@/stores/permissions";
 import { daysBetween, kstDate, periodOf, weekStartOf } from "@/lib/cycle";
@@ -15,6 +15,8 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const error = ref<string | null>(null);
   const spends = shallowRef<Spend[]>([]);
   const plan = shallowRef<Plan | null>(null);
+  /** 쓸 수 있는 돈(필수 보호 + 재량 한 숫자). 재량 한 숫자가 정해져 있을 때만 값이 있다. */
+  const spendable = shallowRef<Spendable | null>(null);
 
   const now = () => clock();
   const period = computed(() => periodOf(plan.value, now()));
@@ -30,6 +32,10 @@ export function useDashboard(clock: () => Date = () => new Date()) {
       const perms = usePermissions();
       const canSpends = ["kpi:read", "analysis:read", "payments:read", "calendar:spend"].some(perms.can);
       spends.value = canSpends ? await getSpends(period.value) : [];
+      if (perms.can("kpi:read")) {
+        const sp = await getSpendable().catch(() => null);
+        spendable.value = sp && sp.flex_budget !== null ? sp : null;
+      }
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
     } finally {
@@ -66,5 +72,5 @@ export function useDashboard(clock: () => Date = () => new Date()) {
   const nextExpense = computed(() => comingUp.value.find((i) => i.kind === "expense") ?? null);
   const dday = computed(() => (nextExpense.value ? daysBetween(today.value, nextExpense.value.date) : null));
 
-  return { loading, error, plan, period, load, used, categories, days, weeks, chartRows, unit, todaySpent, week, payments, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
+  return { loading, error, plan, spendable, period, load, used, categories, days, weeks, chartRows, unit, todaySpent, week, payments, series, nowBalance, endBalance, target, gap, low, comingUp, nextExpense, dday, today };
 }
