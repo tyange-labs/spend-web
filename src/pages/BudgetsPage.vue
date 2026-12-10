@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
 import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
-import { fixedLabelNames, periodFixedCosts } from "@/lib/fixedCosts";
+import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
 import { groupPlan } from "@/lib/planGroups";
@@ -51,7 +51,7 @@ const items = computed(() => (data.value?.items ?? []).filter((i) => i.average_m
 const reserveItem = computed<RecommendationItem>(() => ({ category: "예비비", average_monthly: 0, suggested: data.value?.reserve_suggested ?? 0, current_limit: data.value?.reserve_current ?? null }));
 const rows = computed(() => [...items.value, reserveItem.value]);
 const totals = computed(() => budgetTotals(rows.value, inputs.value));
-// 일정을 고치는 대로 고정비용·총액이 바뀐다(저장 전 값 기준).
+// 일정을 고치는 대로 고정비용 링크 카드의 합이 바뀐다(저장 전 값 기준). 예산 합계에는 더하지 않는다.
 const fixed = computed(() => {
   try { return periodFixedCosts(ed.plan.value, new Date()); } catch { return periodFixedCosts(null, new Date()); }
 });
@@ -190,14 +190,6 @@ async function save() {
               <CardContent class="space-y-1 p-4">
                 <div class="text-muted-foreground text-xs">필요 예상 예산</div>
                 <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
-                <template v-if="showFixed">
-                  <button type="button" class="block w-full touch-manipulation text-left" @click="router.push({ name: 'budget-fixed' })">
-                    <span class="text-muted-foreground block pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></span>
-                    <span class="tabular block text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</span>
-                  </button>
-                  <div class="py-3"><div class="border-t" /></div>
-                  <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
-                </template>
               </CardContent>
             </Card>
 
