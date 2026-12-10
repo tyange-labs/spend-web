@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { itemKey } from "@/lib/plan";
 import { ChevronRight, Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
@@ -67,7 +68,7 @@ async function save() {
             </CardHeader>
             <CardContent>
               <div class="divide-y">
-                <PlanItemRow v-for="i in loans" :key="i.title + i.date" :item="i" variant="loan" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
+                <PlanItemRow v-for="i in loans" :key="itemKey(i)" :item="i" variant="loan" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
               </div>
             </CardContent>
           </Card>

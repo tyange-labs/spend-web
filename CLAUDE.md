@@ -109,3 +109,5 @@
 - 금액이 화면에 나오는 곳을 바꾸면 같은 PR에서 e2e를 고치거나 더한다. 기대값은 앱 코드가 아니라 `src/api/mock.ts`의 가짜 값을 손으로 더해서 적는다. 실제 금액·계좌·대출명은 테스트에 넣지 않는다.
 - 금액 요소에는 `data-testid`를 붙인다(`needed-total`·`fixed-total`·`projected-balance`·`kpi-today`).
 - e2e 패키지는 1.0 전이라 API가 바뀔 수 있다. 업데이트 때는 `bun run test:e2e`로 먼저 확인한다.
+
+- 목록(v-for) 키에 이름·날짜를 쓰지 않는다 — 글자를 칠 때마다 칸이 다시 만들어져 포커스가 사라진다. 항목은 `itemKey(item)`(lib/plan.ts)를 쓴다. e2e "입력: 한 글자씩 쳐도 포커스 유지"가 지킨다.

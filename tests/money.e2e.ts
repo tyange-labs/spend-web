@@ -47,3 +47,14 @@ test("예산: 기간 끝 예상 잔액이 펼친 내역의 합과 같다", async
   const sum = lines.map(money).reduce((a, b) => a + b, 0);
   expect(sum).toBe(shown);
 });
+
+test("입력: 일정 이름을 한 글자씩 쳐도 포커스가 유지된다(키가 바뀌어 칸이 다시 만들어지면 안 된다)", async ({ app, screen }) => {
+  await app.open("/budgets");
+  await screen.getByTestId("cycle-toggle").tap();
+  await screen.getByRole("button", "추가").first().tap();
+  const name = screen.getByPlaceholder("이름").first();
+  await name.focus();
+  await name.pressSequentially("가나다라");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue("가나다라");
+});

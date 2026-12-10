@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { itemKey } from "@/lib/plan";
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
@@ -76,24 +77,24 @@ async function save() {
         </CardHeader>
         <CardContent class="space-y-4">
           <div v-if="fixedSplit.now.length" class="divide-y">
-            <PlanItemRow v-for="i in fixedSplit.now" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
+            <PlanItemRow v-for="i in fixedSplit.now" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
           </div>
-          <div v-for="g in groups.cards" :key="g.card.title + g.card.date" class="py-1">
+          <div v-for="g in groups.cards" :key="itemKey(g.card)" class="py-1">
             <PlanItemRow :item="g.card" variant="card" :start-open="fresh.has(g.card)" @remove="ed.remove(g.card)" @rename="(t) => ed.rename(g.card, t)" />
             <div class="tabular text-muted-foreground px-1 pb-1 text-xs">
               포함 {{ won(cardBreakdown(g.card, g.children).childrenTotal) }} · 나머지 {{ won(cardBreakdown(g.card, g.children).rest) }}<span v-if="cardBreakdown(g.card, g.children).over" class="text-destructive"> · 포함 항목이 더 커요</span>
             </div>
             <div class="ml-3 border-l">
-              <PlanItemRow v-for="c in g.children" :key="c.title + c.date" :item="c" variant="fixed" :cards="cardItems" nested :start-open="fresh.has(c)" @remove="ed.remove(c)" />
+              <PlanItemRow v-for="c in g.children" :key="itemKey(c)" :item="c" variant="fixed" :cards="cardItems" nested :start-open="fresh.has(c)" @remove="ed.remove(c)" />
             </div>
             <Button variant="ghost" size="sm" class="ml-3 mt-1 gap-1" @click="addChild(g.card)"><Plus class="size-4" />포함 항목 추가</Button>
           </div>
           <div v-if="groups.orphans.length" class="divide-y">
-            <PlanItemRow v-for="i in groups.orphans" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" />
+            <PlanItemRow v-for="i in groups.orphans" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" />
           </div>
           <details v-if="fixedSplit.past.length" class="text-sm">
             <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ fixedSplit.past.length }}개</summary>
-            <div class="divide-y pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
+            <div class="divide-y pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
           </details>
         </CardContent>
       </Card>
