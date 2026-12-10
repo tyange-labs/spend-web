@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { CalendarClock, CreditCard, Target, Wallet } from "@lucide/vue";
+import { CreditCard, Target, Wallet } from "@lucide/vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
@@ -8,7 +8,6 @@ import { CALENDAR_PERMS } from "@/lib/calendar";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import NoticeBanners from "@/components/dashboard/NoticeBanners.vue";
 import TodayCard from "@/components/dashboard/TodayCard.vue";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
 import DashboardSkeleton from "@/components/skeletons/DashboardSkeleton.vue";
@@ -72,16 +71,13 @@ const lowSub = computed(() => {
           <template v-else-if="!d.error.value">
             <Reveal v-if="perms.can('kpi:read')" :index="1">
               <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'" />
-                <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요" />
-                <KpiCard v-if="d.target.value !== null && d.gap.value" title="목표 잔액" :icon="Target" :value="won(d.target.value)" :sub="gapSub" :tone="d.gap.value.reached ? 'good' : 'bad'" />
-                <KpiCard :title="d.unit.value === 'week' ? '이번 주 지출' : '오늘 지출'" :icon="CalendarClock" :value="won(d.unit.value === 'week' ? d.week.value : d.todaySpent.value)" :sub="d.unit.value === 'week' ? '월요일부터' : '오늘 하루'">
-                  <template #action>
-                    <Tabs v-model="d.unit.value">
-                      <TabsList class="h-7"><TabsTrigger value="day" class="px-2 text-xs">일별</TabsTrigger><TabsTrigger value="week" class="px-2 text-xs">주별</TabsTrigger></TabsList>
-                    </Tabs>
-                  </template>
+                <KpiCard v-if="d.nowBalance.value !== null" title="잔액" :icon="Wallet" :value="won(d.nowBalance.value)" :sub="lowSub" :tone="d.nowBalance.value < 0 ? 'bad' : 'default'">
+                  <div class="mt-3 flex items-baseline justify-between border-t pt-3"><span class="text-muted-foreground text-sm">오늘 지출</span><span class="tabular text-sm font-semibold">{{ won(d.todaySpent.value) }}</span></div>
                 </KpiCard>
+                <KpiCard v-else title="이 기간 지출" :icon="Wallet" :value="won(d.used.value)" sub="계획을 저장하면 잔액이 보여요">
+                  <div class="mt-3 flex items-baseline justify-between border-t pt-3"><span class="text-muted-foreground text-sm">오늘 지출</span><span class="tabular text-sm font-semibold">{{ won(d.todaySpent.value) }}</span></div>
+                </KpiCard>
+                <KpiCard v-if="d.target.value !== null && d.gap.value" title="목표 잔액" :icon="Target" :value="won(d.target.value)" :sub="gapSub" :tone="d.gap.value.reached ? 'good' : 'bad'" />
                 <KpiCard v-if="d.nextExpense.value" title="다음 지출 일정" :icon="CreditCard" :value="won(Math.abs(d.nextExpense.value.amount))" :sub="`${d.nextExpense.value.title} · D-${d.dday.value}`" tone="warn" />
               </section>
             </Reveal>

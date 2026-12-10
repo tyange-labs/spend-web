@@ -15,6 +15,7 @@ defineProps<{ title: string; value: string; sub?: string; icon?: Component; tone
       </div>
       <div class="tabular mt-2 text-2xl font-semibold tracking-tight">{{ value }}</div>
       <p v-if="sub" :class="cn('mt-1 text-xs', tone === 'good' && 'text-success', tone === 'warn' && 'text-warning', tone === 'bad' && 'text-destructive', (!tone || tone === 'default') && 'text-muted-foreground')">{{ sub }}</p>
+      <slot />
     </CardContent>
   </Card>
 </template>
