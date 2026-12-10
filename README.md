@@ -1,4 +1,4 @@
-# spend-web
+# tyange-money
 
 돈 대시보드 (Vue 3 + Vite + Tailwind 4 + shadcn-vue, Bun).
 

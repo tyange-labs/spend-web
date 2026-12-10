@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: spend-web-${{ github.ref }}
+  group: tyange-money-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +34,6 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           source: dist/
-          target: ${{ vars.DEPLOY_PATH || '/home/ubuntu/spend-web' }}
+          target: ${{ vars.DEPLOY_PATH || '/home/ubuntu/tyange-money' }}
           strip_components: 1
           rm: true
