@@ -3,6 +3,7 @@ import { ChevronRight, FileText } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { getReports } from "@/api/spend";
+import { useBadges } from "@/stores/badges";
 import type { ReportSummary } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 
 const router = useRouter();
+const badges = useBadges();
 const rows = ref<ReportSummary[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -45,7 +47,7 @@ onMounted(async () => {
                   <div class="flex min-w-0 items-center gap-3">
                     <FileText class="text-muted-foreground size-5 shrink-0" />
                     <div class="min-w-0">
-                      <div class="truncate text-sm font-semibold">{{ r.title }}</div>
+                      <div class="flex items-center gap-1.5"><span class="truncate text-sm font-semibold">{{ r.title }}</span><span v-if="badges.isUnseen(r.report_id)" class="bg-destructive size-2 shrink-0 rounded-full" aria-label="새 보고서" /></div>
                       <div class="text-muted-foreground tabular text-xs">{{ range(r) }} · {{ made(r) }} 작성</div>
                     </div>
                   </div>

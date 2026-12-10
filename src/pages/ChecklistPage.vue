@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBadges } from "@/stores/badges";
 import { usePermissions } from "@/stores/permissions";
 
 import { Check, ChevronLeft, ChevronRight, Circle, Copy, Loader2Icon, Square, SquareCheck, TriangleAlert } from "@lucide/vue";
@@ -23,6 +24,7 @@ const today = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
 const month = ref(today.slice(0, 7));
 const data = shallowRef<Checklist | null>(null);
 const perms = usePermissions();
+const badges = useBadges();
 const loading = ref(true);
 const error = ref<string | null>(null);
 const busy = ref<string | null>(null);
@@ -53,6 +55,7 @@ async function toggle(item: CheckItem) {
   try {
     await setApproval(item.key, !item.approved_by_me);
     await load();
+    void badges.refresh(true);
     toast.success(data.value?.simple ? (item.approved_by_me ? "체크를 풀었어요" : "체크했어요") : item.approved_by_me ? "승인을 거뒀어요" : "승인했어요");
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "처리하지 못했어요");
@@ -92,6 +95,7 @@ async function confirmPicked() {
     await Promise.all(targets.map((i) => setApproval(i.key, approve)));
     toast.success(approve ? "확인 완료했어요" : "확인을 취소했어요");
     void load(true);
+    void badges.refresh(true);
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "처리하지 못했어요");
     await load(true);

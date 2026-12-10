@@ -12,10 +12,12 @@ import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import Reveal from "@/ux/vue/Reveal.vue";
 import { useBooted } from "@/ux/vue/useBooted";
 import { usePermissions } from "@/stores/permissions";
+import { useBadges } from "@/stores/badges";
 import { useDashboard } from "@/useDashboard";
 
 const router = useRouter();
 const perms = usePermissions();
+const badges = useBadges();
 const d = useDashboard();
 onMounted(d.load);
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
@@ -33,7 +35,7 @@ const goPayments = (day: string) => router.push({ name: "payments", query: { day
         <Button variant="outline" size="sm" class="ml-3" @click="d.load()">다시 시도</Button>
       </div>
       <div v-if="perms.can('reports:read') || perms.canAny(['budgets:read', 'budgets:write'])" class="mb-4 flex flex-wrap gap-2">
-        <Button v-if="perms.can('reports:read')" variant="outline" size="sm" @click="router.push({ name: 'reports' })"><FileText class="mr-1 size-4" />평가 보고서</Button>
+        <Button v-if="perms.can('reports:read')" variant="outline" size="sm" @click="router.push({ name: 'reports' })"><FileText class="mr-1 size-4" />평가 보고서<span v-if="badges.analysis" class="bg-destructive ml-1.5 size-2 rounded-full" aria-label="새 보고서" /></Button>
         <Button v-if="perms.canAny(['budgets:read', 'budgets:write'])" variant="outline" size="sm" @click="router.push({ name: 'budgets' })"><PiggyBank class="mr-1 size-4" />예산</Button>
       </div>
       <CrossfadeSwap :loading="!booted">
