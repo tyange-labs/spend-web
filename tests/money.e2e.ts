@@ -26,3 +26,24 @@ test("메인: 오늘 지출 카드에 남은 잔액 줄이 있다", async ({ app
   await expect(screen.getByTestId("kpi-today")).toContainText("남은 잔액");
   await expect(screen.getByTestId("kpi-today")).toContainText("1,000,000원");
 });
+
+// 화면의 숫자끼리 맞는지(불변식): 기간 끝 예상 잔액 = 펼친 내역의 줄을 부호대로 더한 값.
+// 줄을 빠뜨리거나 두 번 세면(예: 오늘 쓴 돈을 현금에서 안 뺌, 이미 낸 카드대금을 또 뺌) 여기서 걸린다.
+const money = (s: string): number => {
+  const m = s.match(/([+−-])?\s*([\d,]+)\s*원/);
+  if (!m) throw new Error(`금액을 못 읽음: ${s}`);
+  const n = Number(m[2]!.replace(/,/g, ""));
+  return m[1] === "−" || m[1] === "-" ? -n : n;
+};
+
+test("예산: 기간 끝 예상 잔액이 펼친 내역의 합과 같다", async ({ app, screen }) => {
+  await app.open("/budgets");
+  await expect(screen.getByTestId("projected-balance")).toContainText("원");
+  const shown = money((await screen.getByTestId("projected-balance").textContent()) ?? "");
+  await screen.getByTestId("projected-balance").tap();
+  await expect(screen.getByTestId("breakdown")).toBeVisible();
+  const lines = ((await screen.getByTestId("breakdown").textContent()) ?? "").split(/(?<=원)/).filter((l) => l.trim());
+  expect(lines.length).toBeGreaterThanOrEqual(4);
+  const sum = lines.map(money).reduce((a, b) => a + b, 0);
+  expect(sum).toBe(shown);
+});

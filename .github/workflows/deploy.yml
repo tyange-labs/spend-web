@@ -22,6 +22,11 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run test
+      - name: 금액 표시 e2e (main 병합 때만, 목 데이터·모델 없음)
+        if: github.event_name == 'push'
+        run: |
+          bun x playwright install --with-deps chromium
+          bun run test:e2e
       - run: bun run build
         env:
           VITE_API_BASE: ${{ vars.API_BASE || 'https://tyange.com/api/cms' }}

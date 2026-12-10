@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecommendationItem } from "@/api/types";
-import { budgetChanges, budgetTotals, fillSuggested, parseLimit } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested, parseLimit, projectedEndBalance } from "@/lib/budget";
 import { renderMarkdown } from "@/lib/markdown";
 
 const items: RecommendationItem[] = [
@@ -47,5 +47,23 @@ describe("budget", () => {
     expect(html).toContain("<h2>총평</h2>");
     expect(html).not.toContain("<script>");
     expect(html).toContain("<li>항목</li>");
+  });
+});
+
+describe("projectedEndBalance (기간 끝 예상 잔액)", () => {
+  it("센 뒤 쓴 돈이 없으면 예산 전부를 뺀다", () => {
+    expect(projectedEndBalance(433_000, 435_000, 0)).toBe(-2_000);
+  });
+  it("센 뒤 쓴 돈은 현금에서도 빠진다(예산 합이 같으면 쓴 돈과 상관없이 같은 값)", () => {
+    // 예산 안에서 썼다면 '쓴 돈 + 남은 예산' = 예산 합이라 결과가 같아야 한다 — 빠뜨리면 쓴 만큼 높게 나왔다.
+    expect(projectedEndBalance(433_000, 435_000, 6_200)).toBe(projectedEndBalance(433_000, 435_000, 0));
+  });
+  it("예산을 넘게 썼으면 쓴 만큼만 빠진다", () => {
+    expect(projectedEndBalance(433_000, 435_000, 500_000)).toBe(-67_000);
+  });
+  it("대시보드 잔액(센 값 − 쓴 돈)에서 남은 예산을 뺀 값과 같다", () => {
+    const kept = 500_000, outflow = 67_577, needed = 435_000, spent = 6_200;
+    const nowBalance = kept - spent;
+    expect(projectedEndBalance(kept - outflow, needed, spent)).toBe(nowBalance - outflow - (needed - spent));
   });
 });
