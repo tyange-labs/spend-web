@@ -1,10 +1,10 @@
 import type { Plan } from "@/api/types";
 import { occurrences } from "@/lib/aggregate";
 import { layerOfItem } from "@/lib/calendar";
-import { cycleOf, type Period } from "@/lib/cycle";
+import { periodOf, type Period } from "@/lib/cycle";
 
 export interface FixedCosts {
-  /** 다음 주기(현재 주기 다음) */
+  /** 예산을 세우는 주기(계획의 기간, 없으면 월급일 기준으로 오늘이 속한 주기) */
   period: Period;
   /** 같은 이름은 합친 (이름, 금액) — 큰 금액 순 */
   items: { title: string; amount: number }[];
@@ -13,9 +13,9 @@ export interface FixedCosts {
   total: number;
 }
 
-/** 다음 월급 주기에 나가는 고정비용의 합. 원리금(대출)은 출납 체크리스트에서 따로 다루므로 뺀다(2026-12-09 사용자 요청). 카드대금은 지난 소비의 결제라서 뺀다. 예산 입력에는 영향이 없다. */
-export function nextCycleFixedCosts(plan: Plan | null, now: Date): FixedCosts {
-  const period = cycleOf(new Date(`${cycleOf(now, plan?.cycle_start_day ?? 10).endExclusive}T12:00:00+09:00`), plan?.cycle_start_day ?? 10);
+/** 이 주기(계획의 기간)에 나가는 고정비용의 합. 원리금(대출)은 출납 체크리스트에서 따로 다루므로 뺀다(2026-12-09 사용자 요청). 카드대금은 지난 소비의 결제라서 뺀다. 예산 입력에는 영향이 없다. */
+export function periodFixedCosts(plan: Plan | null, now: Date): FixedCosts {
+  const period = periodOf(plan, now);
   const byTitle = new Map<string, number>();
   const rows: FixedCosts["rows"] = [];
   if (plan) {

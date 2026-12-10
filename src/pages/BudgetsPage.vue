@@ -1,49 +1,45 @@
 <script setup lang="ts">
-import { ChevronDown, Plus, Trash2 } from "@lucide/vue";
+import { ChevronDown, ChevronRight, Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { getPlan, getRecommendation, putLimits, putPlan } from "@/api/spend";
-import type { Plan, Recommendations, RecommendationItem } from "@/api/types";
+import { getRecommendation, putLimits } from "@/api/spend";
+import type { PlanItem, Recommendations, RecommendationItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
+import PlanItemRow from "@/components/budget/PlanItemRow.vue";
 import BudgetsSkeleton from "@/components/skeletons/BudgetsSkeleton.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { balanceSeries, targetGap } from "@/lib/aggregate";
 import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
-import { dayLabel } from "@/lib/calendar";
-import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
-import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
+import { fixedLabelNames, periodFixedCosts } from "@/lib/fixedCosts";
 import { won } from "@/lib/format";
-import { BIZDAYS, emptyPlan, KINDS, newItem, normalizePlan, REMINDS, remindDays, remindKey, validatePlan } from "@/lib/plan";
+import { cardBreakdown, groupPlan } from "@/lib/planGroups";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import { useBooted } from "@/ux/vue/useBooted";
+import { usePlanEditor } from "@/usePlanEditor";
 
-// 예산 화면 = 카테고리 예산 + 돈 계획(기간·지금 남은 돈·목표 잔액·일정). 저장 버튼 하나가 바뀐 쪽을 모두 저장한다.
+// 예산 화면 = 이 주기의 예산. ① 주기(기간·지금 남은 돈·목표) ② 필요 예상 예산 ③ 카테고리 예산 ④ 고정비용(카드대금 안에 포함된 항목은 카드대금 아래에 묶음) ⑤ 수입.
+// 원리금 출납은 예산이 아니라 따로 다루므로 하위 화면(`/budgets/loans`)으로 뺐다.
 const perms = usePermissions();
+const router = useRouter();
+const ed = usePlanEditor();
 const data = ref<Recommendations | null>(null);
-const plan = ref<Plan>(emptyPlan());
-const planSnapshot = ref("");
-const loadedKept = ref<number | null>(null);
-const targetOn = ref(false);
-const fixedOpen = ref(false);
-/** 계획을 마지막으로 불러온 시각 */
-const planLoadedAt = ref<Date | null>(null);
 const inputs = ref<Record<string, string>>({});
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
+const cycleOpen = ref(false);
 // 뼈대는 첫 로딩에만 쓴다(래치). 저장 뒤 다시 받을 때 뼈대로 돌아가면 화면이 접혔다 펴져서 어색하다(design-system loading.md §1).
 const booted = useBooted(() => !loading.value || !!error.value);
 
 const canBudget = computed(() => perms.canAny(["budgets:read", "budgets:write"]));
 const canWrite = computed(() => perms.can("budgets:write"));
 const canPlan = computed(() => perms.can("plan:write"));
-// 고정비용은 입력칸이 아니라 계획(일정)에서 읽는 참고 합계라서 예산 저장에 영향이 없다.
 const showFixed = computed(() => perms.can("calendar:fixed"));
 const needPlan = computed(() => canPlan.value || showFixed.value);
 
@@ -55,53 +51,38 @@ const rows = computed(() => [...items.value, reserveItem.value]);
 const totals = computed(() => budgetTotals(rows.value, inputs.value));
 // 일정을 고치는 대로 고정비용·총액이 바뀐다(저장 전 값 기준).
 const fixed = computed(() => {
-  try { return nextCycleFixedCosts(plan.value, new Date()); } catch { return nextCycleFixedCosts(null, new Date()); }
+  try { return periodFixedCosts(ed.plan.value, new Date()); } catch { return periodFixedCosts(null, new Date()); }
 });
-const loadedTime = computed(() => (planLoadedAt.value ? planLoadedAt.value.toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", hour12: false }) : ""));
+const groups = computed(() => groupPlan(ed.plan.value.items));
+const cardItems = computed(() => groups.value.cards.map((c) => c.card));
+const loanTotal = computed(() => groups.value.loan.reduce((s, i) => s + Math.abs(i.amount), 0));
+const periodStart = computed({ get: () => ed.plan.value.period_start ?? "", set: (v: string) => { ed.plan.value.period_start = v; } });
+const periodEnd = computed({ get: () => ed.plan.value.period_end ?? "", set: (v: string) => { ed.plan.value.period_end = v; } });
 const budgetDirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
-const planDirty = computed(() => {
-  try { return JSON.stringify(normalizePlan(plan.value)) !== planSnapshot.value; } catch { return true; }
+const hasChanges = computed(() => (canWrite.value && budgetDirty.value) || (canPlan.value && ed.dirty.value));
+const periodLabel = computed(() => {
+  const s = ed.plan.value.period_start, e = ed.plan.value.period_end;
+  if (!s || !e) return "";
+  const f = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  return `${f(s)} ~ ${f(e)}`;
 });
-const hasChanges = computed(() => (canWrite.value && budgetDirty.value) || (canPlan.value && planDirty.value));
-
-const periodStart = computed({ get: () => plan.value.period_start ?? "", set: (v) => { plan.value.period_start = v; } });
-const periodEnd = computed({ get: () => plan.value.period_end ?? "", set: (v) => { plan.value.period_end = v; } });
-const todayYmd = () => { const t = kstDate(new Date()); return `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`; };
-// 금액 칸은 "지출"이어도 양수로 입력하고, 저장할 때 부호를 맞춘다(normalizePlan).
-const nowKst = () => `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-const shown = (n: number) => Math.abs(n);
-const asOf = computed(() => {
-  const at = plan.value.balance_at;
-  if (!at || plan.value.kept !== loadedKept.value) return "";
-  const [d, t] = at.split("T");
-  const [, m, day] = (d ?? "").split("-");
-  return `${Number(m)}/${Number(day)} ${(t ?? "").slice(0, 5)} 기준`;
-});
-
-function applyPlan(saved: Plan | null) {
-  plan.value = saved ? { ...saved, items: saved.items.map((i) => ({ ...i, repeat: i.repeat ?? null, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" } : emptyPlan();
-  loadedKept.value = plan.value.kept;
-  targetOn.value = (Number(plan.value.allowance_target) || 0) > 0;
-  if (!plan.value.period_start || !plan.value.period_end) {
-    const r = defaultRange(new Date(), plan.value.cycle_start_day);
-    plan.value.period_start = r.start;
-    plan.value.period_end = r.end;
-  }
-  try { planSnapshot.value = JSON.stringify(normalizePlan(plan.value)); } catch { planSnapshot.value = ""; }
-}
+// 이미 지나간 한 번짜리 항목은 접어 둔다.
+const isPast = (i: PlanItem) => i.repeat !== "monthly" && !!ed.plan.value.period_start && i.date < ed.plan.value.period_start;
+const split = (list: PlanItem[]) => ({ now: list.filter((i) => !isPast(i)), past: list.filter(isPast) });
+const fixedSplit = computed(() => split(groups.value.fixed));
+const incomeSplit = computed(() => split(groups.value.income));
+const fresh = new WeakSet<PlanItem>();
 
 async function load() {
   loading.value = true;
   error.value = null;
   try {
-    const [rec, saved] = await Promise.all([
+    const [rec] = await Promise.all([
       canBudget.value ? getRecommendation() : Promise.resolve(null),
-      needPlan.value ? getPlan().catch((e) => { toast.error(e instanceof Error ? e.message : "계획을 불러오지 못했어요."); return null; }) : Promise.resolve(null),
+      needPlan.value ? ed.load().catch((e) => { toast.error(e instanceof Error ? e.message : "계획을 불러오지 못했어요."); }) : Promise.resolve(),
     ]);
     data.value = rec;
     if (rec) inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
-    if (needPlan.value) applyPlan(saved);
-    planLoadedAt.value = new Date();
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -111,62 +92,25 @@ async function load() {
 onMounted(load);
 
 const fill = () => { inputs.value = fillSuggested(rows.value, inputs.value); };
-
-// 목표 잔액 켜기/끄기. 서버는 금액 하나만 저장하므로 "꺼짐"은 0으로 저장하고, 마지막 금액은 이 기기에 기억해 뒀다가 다시 켤 때 되돌린다.
-const REMEMBER_KEY = "spend.targetAmount";
-const readRemembered = (): number => { try { return Number(localStorage.getItem(REMEMBER_KEY)) || 0; } catch { return 0; } };
-const remember = (n: number) => { try { localStorage.setItem(REMEMBER_KEY, String(n)); } catch { /* 기억하지 못해도 동작에는 지장 없다 */ } };
-function toggleTarget(on: boolean) {
-  const current = Number(plan.value.allowance_target) || 0;
-  if (on) {
-    plan.value.allowance_target = current > 0 ? current : readRemembered();
-    targetOn.value = true;
-  } else {
-    if (current > 0) remember(current);
-    plan.value.allowance_target = 0;
-    targetOn.value = false;
-  }
-}
-
-const problem = computed(() => (canPlan.value ? validatePlan(plan.value) : null));
-// 미리보기: 결제 기록 없이 일정만 반영한 기간 끝 예상 잔액(기간·값이 올바를 때만)
-const preview = computed(() => {
-  if (!canPlan.value || problem.value) return null;
-  const n = normalizePlan(plan.value);
-  if (!n.balance_at || n.kept !== loadedKept.value) n.balance_at = nowKst();
-  const s = balanceSeries(n, [], customPeriod(n.period_start!, n.period_end!), todayYmd());
-  return s.length ? s[s.length - 1]!.balance : null;
-});
-const previewGap = computed(() => (preview.value === null ? null : targetGap(preview.value, Number(plan.value.allowance_target) || 0)));
-
-// 서버에 이미 있는 값이 선택지에 없으면(예: 2일 전) 그 값을 "직접 지정"으로 더해 보여 준다.
-const remindOptions = (days: number[] | null | undefined) => {
-  const key = remindKey(days);
-  return key === "" || REMINDS.some((r) => r.key === key) ? REMINDS : [...REMINDS, { key, label: `직접 지정 (${key.split(",").join("·")}일 전)` }];
-};
-const setRemind = (item: { remind_days?: number[] | null }, key: string) => { item.remind_days = remindDays(key); };
-const setBizday = (item: { bizday?: "next" | "prev" | null }, v: string) => { item.bizday = v === "next" || v === "prev" ? v : null; };
-const add = () => plan.value.items.push(newItem(todayYmd()));
-const remove = (i: number) => plan.value.items.splice(i, 1);
+const mark = (item: PlanItem) => { fresh.add(item); return item; };
+const addFixed = () => mark(ed.add({ kind: "expense", layer: "fixed", repeat: "monthly" }));
+const addChild = (card: PlanItem) => mark(ed.add({ kind: "info", layer: "fixed", repeat: "monthly", parent: card.title, date: card.date }));
+const addCard = () => mark(ed.add({ kind: "expense", layer: "card", repeat: "monthly", title: "" }));
+const addIncome = () => mark(ed.add({ kind: "income", layer: "income", repeat: null }));
+const jumpToFixed = () => document.getElementById("fixed-costs")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 async function save() {
   if (saving.value) return;
   const b = budgetChanges(rows.value, inputs.value);
   if (canWrite.value && b.invalid) return void toast.error(`${b.invalid} 금액을 확인해 주세요(1원 이상 숫자)`);
   if (canPlan.value) {
-    if (targetOn.value && !(Number(plan.value.allowance_target) > 0)) return void toast.error("목표 잔액 금액을 넣거나 스위치를 꺼 주세요.");
-    const err = validatePlan(plan.value);
+    const err = ed.check();
     if (err) return void toast.error(err);
   }
   saving.value = true;
   try {
     if (canWrite.value && b.changes.length) await putLimits(b.changes);
-    if (canPlan.value && planDirty.value) {
-      // 금액을 새로 입력했거나 처음이면 "지금 센 금액"으로 기준 시각을 갱신한다. 일정만 고친 때는 기준을 그대로 둔다.
-      const next = normalizePlan(plan.value);
-      if (!next.balance_at || next.kept !== loadedKept.value) next.balance_at = nowKst();
-      await putPlan(next);
-    }
+    if (canPlan.value) await ed.save();
     toast.success("저장했어요");
     await load();
   } catch (e) {
@@ -186,35 +130,53 @@ async function save() {
         <template #skeleton><BudgetsSkeleton :with-fixed="showFixed" :with-plan="canPlan" :rows="Math.max(rows.length, 6)" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else class="space-y-4">
+          <!-- ① 주기 -->
+          <Card v-if="canPlan" class="shadow-xs">
+            <CardContent class="p-0">
+              <button type="button" class="flex w-full touch-manipulation items-center gap-3 p-4 text-left" :aria-expanded="cycleOpen" @click="cycleOpen = !cycleOpen">
+                <span class="min-w-0 flex-1">
+                  <span class="tabular block text-2xl font-semibold tracking-tight">{{ periodLabel }}</span>
+                  <span class="text-muted-foreground tabular block text-xs">지금 남은 돈 {{ won(ed.plan.value.kept) }} · {{ ed.targetOn.value ? `목표 ${won(Number(ed.plan.value.allowance_target) || 0)}` : "목표 없음" }}</span>
+                </span>
+                <ChevronDown :class="cn('text-muted-foreground size-4 shrink-0 transition-transform', cycleOpen && 'rotate-180')" />
+              </button>
+              <div class="tl-fold" :data-open="cycleOpen">
+                <div class="tl-fold__inner">
+                  <div class="grid gap-4 border-t p-4 sm:grid-cols-2 [&>*]:min-w-0">
+                    <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
+                    <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
+                    <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="ed.plan.value.kept" type="number" inputmode="numeric" min="0" /><p v-if="ed.asOf.value" class="text-muted-foreground text-xs">{{ ed.asOf.value }}</p></div>
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <Label for="target-on">목표 잔액</Label>
+                        <Switch id="target-on" :model-value="ed.targetOn.value" aria-label="목표 잔액 켜기" @update:model-value="ed.toggleTarget" />
+                      </div>
+                      <Input v-if="ed.targetOn.value" id="target" v-model.number="ed.plan.value.allowance_target" type="number" inputmode="numeric" min="1" placeholder="원" aria-label="목표 잔액 (원)" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <!-- ② 필요 예상 예산 -->
           <template v-if="data">
             <Card class="shadow-xs">
               <CardContent class="space-y-1 p-4">
                 <div class="text-muted-foreground text-xs">필요 예상 예산</div>
                 <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
                 <template v-if="showFixed">
-                  <button type="button" class="block w-full touch-manipulation text-left" :aria-expanded="fixedOpen" @click="fixedOpen = !fixedOpen">
-                    <span class="text-muted-foreground flex items-center gap-1 pt-3 text-xs">
-                      <span class="min-w-0">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></span>
-                      <ChevronDown :class="cn('size-4 shrink-0 transition-transform', fixedOpen && 'rotate-180')" />
-                    </span>
+                  <button type="button" class="block w-full touch-manipulation text-left" @click="jumpToFixed">
+                    <span class="text-muted-foreground block pt-3 text-xs">고정비용<span v-if="fixed.items.length">({{ fixedLabelNames(fixed.items) }})</span></span>
                     <span class="tabular block text-2xl font-semibold tracking-tight">{{ won(fixed.total) }}</span>
                   </button>
-                  <div class="tl-fold" :data-open="fixedOpen">
-                    <div class="tl-fold__inner">
-                      <ul class="divide-y pt-2 text-sm">
-                        <li v-for="r in fixed.rows" :key="r.title + r.date" class="flex items-baseline justify-between gap-3 py-2">
-                          <span class="min-w-0"><span class="block truncate">{{ r.title }}</span><span class="tabular text-muted-foreground block text-xs">{{ dayLabel(r.date) }}</span></span>
-                          <span class="tabular shrink-0 font-medium">{{ won(r.amount) }}</span>
-                        </li>
-                      </ul>
-                      <div class="tabular text-muted-foreground pt-2 text-xs">{{ fixed.period.label }} 기준 · {{ loadedTime }} 불러옴</div>
-                    </div>
-                  </div>
                   <div class="py-3"><div class="border-t" /></div>
                   <div class="tabular text-2xl font-semibold tracking-tight">총 {{ won(totals.needed + fixed.total) }}</div>
                 </template>
               </CardContent>
             </Card>
+
+            <!-- ③ 카테고리 예산 -->
             <div v-if="canWrite" class="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
             </div>
@@ -243,57 +205,76 @@ async function save() {
           </template>
 
           <template v-if="canPlan">
-            <Card class="shadow-xs">
-              <CardHeader><CardTitle class="text-sm">기본 금액</CardTitle></CardHeader>
-              <CardContent class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-                <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
-                <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
-                <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="plan.kept" type="number" inputmode="numeric" min="0" /><p v-if="asOf" class="text-muted-foreground text-xs">{{ asOf }}</p></div>
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between">
-                    <Label for="target-on">목표 잔액</Label>
-                    <Switch id="target-on" :model-value="targetOn" aria-label="목표 잔액 켜기" @update:model-value="toggleTarget" />
-                  </div>
-                  <Input v-if="targetOn" id="target" v-model.number="plan.allowance_target" type="number" inputmode="numeric" min="1" placeholder="원" aria-label="목표 잔액 (원)" />
+            <!-- ④ 고정비용 -->
+            <Card id="fixed-costs" class="scroll-mt-20 shadow-xs">
+              <CardHeader class="flex flex-row items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <CardTitle class="text-sm">고정비용</CardTitle>
+                  <div class="tabular text-muted-foreground text-xs">{{ fixed.period.label }} · {{ won(fixed.total) }}</div>
                 </div>
+                <Button variant="outline" size="sm" class="gap-1" @click="addFixed"><Plus class="size-4" />추가</Button>
+              </CardHeader>
+              <CardContent class="space-y-4">
+                <div v-if="fixedSplit.now.length" class="divide-y">
+                  <PlanItemRow v-for="i in fixedSplit.now" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
+                </div>
+                <div v-for="g in groups.cards" :key="g.card.title + g.card.date" class="rounded-lg border p-2">
+                  <PlanItemRow :item="g.card" variant="card" :start-open="fresh.has(g.card)" @remove="ed.remove(g.card)" @rename="(t) => ed.rename(g.card, t)" />
+                  <div class="tabular text-muted-foreground px-1 pb-1 text-xs">
+                    포함 {{ won(cardBreakdown(g.card, g.children).childrenTotal) }} · 나머지 {{ won(cardBreakdown(g.card, g.children).rest) }}<span v-if="cardBreakdown(g.card, g.children).over" class="text-destructive"> · 포함 항목이 더 커요</span>
+                  </div>
+                  <div class="divide-y">
+                    <PlanItemRow v-for="c in g.children" :key="c.title + c.date" :item="c" variant="fixed" :cards="cardItems" nested :start-open="fresh.has(c)" @remove="ed.remove(c)" />
+                  </div>
+                  <Button variant="ghost" size="sm" class="mt-1 gap-1" @click="addChild(g.card)"><Plus class="size-4" />포함 항목 추가</Button>
+                </div>
+                <div v-if="groups.orphans.length" class="divide-y rounded-lg border p-2">
+                  <PlanItemRow v-for="i in groups.orphans" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" />
+                </div>
+                <details v-if="fixedSplit.past.length" class="text-sm">
+                  <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ fixedSplit.past.length }}개</summary>
+                  <div class="divide-y pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
+                </details>
+                <Button variant="outline" size="sm" class="gap-1" @click="addCard"><Plus class="size-4" />카드대금 추가</Button>
               </CardContent>
             </Card>
 
+            <!-- ⑤ 수입 -->
             <Card class="shadow-xs">
-              <CardHeader><CardTitle class="text-sm">일정</CardTitle></CardHeader>
-              <CardContent class="space-y-3">
-                <div v-for="(item, i) in plan.items" :key="i" class="grid grid-cols-[1.6fr_1fr_1fr] gap-2 rounded-lg border p-3 [&>*]:min-w-0 sm:grid-cols-[8.5rem_1fr_7rem_5.5rem_5.5rem_auto] sm:items-center">
-                  <Input v-model="item.date" type="date" aria-label="날짜" class="col-span-2 w-full min-w-0 sm:col-span-1" />
-                  <Button variant="ghost" size="icon" aria-label="일정 삭제" class="justify-self-end sm:order-last" @click="remove(i)"><Trash2 class="size-4" /></Button>
-                  <Input v-model="item.title" placeholder="이름 (예: 카드 결제)" aria-label="이름" class="col-span-3 sm:col-span-1" />
-                  <Input v-model.number="item.amount" type="number" inputmode="numeric" min="0" placeholder="금액" aria-label="금액" />
-                  <select v-model="item.kind" aria-label="종류" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm">
-                    <option v-for="k in KINDS" :key="k.value" :value="k.value">{{ k.label }}</option>
-                  </select>
-                  <select v-model="item.repeat" aria-label="반복" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm">
-                    <option :value="null">한 번</option>
-                    <option value="monthly">매월</option>
-                  </select>
-                  <label class="text-muted-foreground col-span-3 flex items-center gap-2 text-xs sm:col-span-6"><input type="checkbox" :checked="!!item.checklist" class="size-4" @change="item.checklist = ($event.target as HTMLInputElement).checked || null" />출납 체크리스트에 올리기</label>
-                  <div class="col-span-3 grid grid-cols-2 gap-2 sm:col-span-6">
-                    <select :value="remindKey(item.remind_days)" aria-label="미리 알림" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm" @change="setRemind(item, ($event.target as HTMLSelectElement).value)">
-                      <option v-for="r in remindOptions(item.remind_days)" :key="r.key" :value="r.key">{{ r.key === "" ? "미리 알림 없음" : r.label }}</option>
-                    </select>
-                    <select :value="item.bizday ?? ''" aria-label="영업일 보정" class="border-input bg-background h-9 w-full rounded-md border px-2 text-sm" @change="setBizday(item, ($event.target as HTMLSelectElement).value)">
-                      <option v-for="b in BIZDAYS" :key="b.value" :value="b.value">{{ b.label }}</option>
-                    </select>
-                  </div>
+              <CardHeader class="flex flex-row items-center justify-between gap-2">
+                <CardTitle class="text-sm">수입</CardTitle>
+                <Button variant="outline" size="sm" class="gap-1" @click="addIncome"><Plus class="size-4" />추가</Button>
+              </CardHeader>
+              <CardContent>
+                <div class="divide-y">
+                  <PlanItemRow v-for="i in incomeSplit.now" :key="i.title + i.date" :item="i" variant="income" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
                 </div>
-                <Button variant="outline" size="sm" @click="add"><Plus class="mr-1 size-4" />수입/지출 추가</Button>
+                <details v-if="incomeSplit.past.length" class="pt-2 text-sm">
+                  <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ incomeSplit.past.length }}개</summary>
+                  <div class="divide-y pt-2"><PlanItemRow v-for="i in incomeSplit.past" :key="i.title + i.date" :item="i" variant="income" @remove="ed.remove(i)" /></div>
+                </details>
               </CardContent>
             </Card>
+
+            <!-- 원리금 출납은 하위 화면 -->
+            <button type="button" class="w-full text-left" @click="router.push({ name: 'budget-loans' })">
+              <Card class="hover:bg-muted/40 shadow-xs transition-colors">
+                <CardContent class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold">원리금 출납</div>
+                    <div class="tabular text-muted-foreground text-xs">{{ groups.loan.length }}건 · 매월 {{ won(loanTotal) }}</div>
+                  </div>
+                  <ChevronRight class="text-muted-foreground size-4 shrink-0" />
+                </CardContent>
+              </Card>
+            </button>
           </template>
 
           <div v-if="canWrite || canPlan" class="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
-            <div v-if="canPlan" class="text-sm"><span class="text-muted-foreground">기간 끝 예상 잔액 (미리보기)</span><div class="tabular text-lg font-semibold">{{ preview === null ? "—" : won(preview) }}</div><div v-if="previewGap" :class="['text-xs', previewGap.reached ? 'text-success' : 'text-destructive']">{{ previewGap.reached ? `목표보다 ${won(previewGap.diff)} 많아요` : `목표까지 ${won(-previewGap.diff)} 부족해요` }}</div></div>
+            <div v-if="canPlan" class="text-sm"><span class="text-muted-foreground">기간 끝 예상 잔액 (미리보기)</span><div class="tabular text-lg font-semibold">{{ ed.preview.value === null ? "—" : won(ed.preview.value) }}</div><div v-if="ed.previewGap.value" :class="['text-xs', ed.previewGap.value.reached ? 'text-success' : 'text-destructive']">{{ ed.previewGap.value.reached ? `목표보다 ${won(ed.previewGap.value.diff)} 많아요` : `목표까지 ${won(-ed.previewGap.value.diff)} 부족해요` }}</div></div>
             <div class="ml-auto flex items-center gap-3">
-              <span v-if="problem" class="text-destructive max-w-60 text-xs">{{ problem }}</span>
-              <Button :disabled="saving || !!problem || !hasChanges" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
+              <span v-if="canPlan && ed.problem.value" class="text-destructive max-w-60 text-xs">{{ ed.problem.value }}</span>
+              <Button :disabled="saving || (canPlan && !!ed.problem.value) || !hasChanges" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
             </div>
           </div>
         </div>
