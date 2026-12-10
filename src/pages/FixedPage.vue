@@ -5,6 +5,7 @@ import { toast } from "vue-sonner";
 import type { PlanItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import PlanItemRow from "@/components/budget/PlanItemRow.vue";
+import StickySave from "@/components/budget/StickySave.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -77,17 +78,17 @@ async function save() {
           <div v-if="fixedSplit.now.length" class="divide-y">
             <PlanItemRow v-for="i in fixedSplit.now" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
           </div>
-          <div v-for="g in groups.cards" :key="g.card.title + g.card.date" class="rounded-lg border p-2">
+          <div v-for="g in groups.cards" :key="g.card.title + g.card.date" class="py-1">
             <PlanItemRow :item="g.card" variant="card" :start-open="fresh.has(g.card)" @remove="ed.remove(g.card)" @rename="(t) => ed.rename(g.card, t)" />
             <div class="tabular text-muted-foreground px-1 pb-1 text-xs">
               포함 {{ won(cardBreakdown(g.card, g.children).childrenTotal) }} · 나머지 {{ won(cardBreakdown(g.card, g.children).rest) }}<span v-if="cardBreakdown(g.card, g.children).over" class="text-destructive"> · 포함 항목이 더 커요</span>
             </div>
-            <div class="divide-y">
+            <div class="ml-3 border-l">
               <PlanItemRow v-for="c in g.children" :key="c.title + c.date" :item="c" variant="fixed" :cards="cardItems" nested :start-open="fresh.has(c)" @remove="ed.remove(c)" />
             </div>
-            <Button variant="ghost" size="sm" class="mt-1 gap-1" @click="addChild(g.card)"><Plus class="size-4" />포함 항목 추가</Button>
+            <Button variant="ghost" size="sm" class="ml-3 mt-1 gap-1" @click="addChild(g.card)"><Plus class="size-4" />포함 항목 추가</Button>
           </div>
-          <div v-if="groups.orphans.length" class="divide-y rounded-lg border p-2">
+          <div v-if="groups.orphans.length" class="divide-y">
             <PlanItemRow v-for="i in groups.orphans" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" />
           </div>
           <details v-if="fixedSplit.past.length" class="text-sm">
@@ -96,12 +97,7 @@ async function save() {
           </details>
         </CardContent>
       </Card>
-
-
-          <div class="bg-muted flex flex-wrap items-center justify-end gap-3 rounded-lg p-4">
-            <span v-if="ed.problem.value" class="text-destructive max-w-60 text-xs">{{ ed.problem.value }}</span>
-            <Button :disabled="saving || !!ed.problem.value || !ed.dirty.value" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
-          </div>
+          <StickySave :show="ed.dirty.value" :saving="saving" :problem="ed.problem.value" @save="save" />
         </div>
       </CrossfadeSwap>
     </main>

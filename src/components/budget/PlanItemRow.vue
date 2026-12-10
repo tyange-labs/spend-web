@@ -38,7 +38,7 @@ const sel = "border-input bg-background h-9 w-full rounded-md border px-2 text-s
 </script>
 
 <template>
-  <div :class="cn('rounded-lg', nested && 'ml-4 border-l pl-3')">
+  <div :class="cn(!nested && 'rounded-lg', nested && 'pl-3')">
     <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg px-1 py-2.5 text-left" :aria-expanded="open" @click="open = !open">
       <span class="min-w-0 flex-1">
         <span class="block truncate text-sm font-medium">{{ item.title || "새 항목" }}</span>

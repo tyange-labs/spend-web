@@ -6,6 +6,7 @@ import { toast } from "vue-sonner";
 import type { PlanItem } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import PlanItemRow from "@/components/budget/PlanItemRow.vue";
+import StickySave from "@/components/budget/StickySave.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,11 +80,7 @@ async function save() {
               </CardContent>
             </Card>
           </button>
-
-          <div class="bg-muted flex flex-wrap items-center justify-end gap-3 rounded-lg p-4">
-            <span v-if="ed.problem.value" class="text-destructive max-w-60 text-xs">{{ ed.problem.value }}</span>
-            <Button :disabled="saving || !!ed.problem.value || !ed.dirty.value" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
-          </div>
+          <StickySave :show="ed.dirty.value" :saving="saving" :problem="ed.problem.value" @save="save" />
         </div>
       </CrossfadeSwap>
     </main>
