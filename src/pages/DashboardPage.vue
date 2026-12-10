@@ -63,7 +63,7 @@ const gapSub = computed(() => {
           <template v-else-if="!d.error.value">
             <Reveal v-if="perms.can('kpi:read')" :index="1">
               <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiCard title="오늘 지출" :icon="Wallet" :value="won(d.todaySpent.value)">
+                <KpiCard data-testid="kpi-today" title="오늘 지출" :icon="Wallet" :value="won(d.todaySpent.value)">
                   <div v-if="d.nowBalance.value !== null" class="mt-3 flex items-baseline justify-between border-t pt-3"><span class="text-muted-foreground text-sm">남은 잔액</span><span :class="['tabular text-sm font-semibold', d.nowBalance.value < 0 && 'text-destructive']">{{ won(d.nowBalance.value) }}</span></div>
                 </KpiCard>
                 <KpiCard v-if="d.target.value !== null && d.gap.value" title="목표 잔액" :icon="Target" :value="won(d.target.value)" :sub="gapSub" :tone="d.gap.value.reached ? 'good' : 'bad'" />
