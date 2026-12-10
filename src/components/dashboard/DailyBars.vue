@@ -58,6 +58,11 @@ const xTicks = computed(() => {
 });
 
 const x = (d: Datum) => d.i;
+// 기간이 막 시작해 막대가 한두 개뿐이면 막대가 차트 폭을 다 차지한다. 최소한의 칸 수를 잡아 두고(남는 칸은 비워 둔다) 막대 폭에 상한을 둔다.
+// 지출이 거의 없을 땐 눈금이 0.001천처럼 이상해지지 않게 위쪽 끝을 3천 원 이상으로 둔다.
+const yDomain = computed<[number, number | undefined]>(() => [0, props.rows.some((r) => r.amount >= 3000) ? undefined : 3000]);
+const MIN_SLOTS = computed(() => (isWeek.value ? 4 : 7));
+const xDomain = computed<[number, number]>(() => [-0.5, Math.max(props.rows.length, MIN_SLOTS.value) - 0.5]);
 // 취소가 많아 하루 합계가 음수여도 막대는 0 아래로 내려가지 않게 한다(툴팁에는 실제 값).
 const y = (d: Datum) => Math.max(0, d.amount);
 // 선택이 바뀌면 새 함수가 되도록 computed로 만든다(같은 함수면 Unovis가 색을 다시 칠하지 않는다).
@@ -115,8 +120,8 @@ watch([selIndex, () => props.rows], () => nextTick(emphasize));
     <CardContent>
       <div ref="box">
         <ChartContainer :config="config" class="aspect-auto h-[200px] w-full">
-          <VisXYContainer :data="data" :padding="{ top: 10, left: 4, right: 4 }" :y-domain="[0, undefined]">
-            <VisGroupedBar :x="x" :y="y" :color="color" :bar-padding="0.25" :rounded-corners="4" :bar-min-height="3" :events="events" />
+          <VisXYContainer :data="data" :padding="{ top: 10, left: 4, right: 4 }" :x-domain="xDomain" :y-domain="yDomain">
+            <VisGroupedBar :x="x" :y="y" :color="color" :data-step="1" :bar-padding="0.25" :bar-max-width="28" :rounded-corners="4" :bar-min-height="3" :events="events" />
             <VisAxis type="x" :tick-values="xTicks" :tick-format="xFormat" :tick-line="false" :domain-line="false" :grid-line="false" />
             <VisAxis type="y" :num-ticks="3" :tick-format="yFormat" :tick-line="false" :domain-line="false" :grid-line="true" />
             <ChartTooltip :triggers="triggers" />
