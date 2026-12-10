@@ -117,3 +117,13 @@ test("메인: 쓸 수 있는 돈과 하루 한도가 보인다", async ({ app, s
   await expect(screen.getByTestId("kpi-spendable")).toContainText("6,500원");
 });
 
+
+test("예산: 줄마다 쓴 돈과 남은 한도가 보이고, 한도를 고치면 남은 한도가 따라 바뀐다", async ({ app, screen }) => {
+  await app.open("/budgets");
+  await expect(screen.getByTestId("left-재량")).toContainText("남은");
+  await expect(screen.getByTestId("left-교통")).toContainText("남은 40,000원");
+  await screen.getByLabel("교통 월 예산(원)").fill("90000");
+  await expect(screen.getByTestId("left-교통")).toContainText("남은 90,000원");
+  await screen.getByRole("button", "한도 없음").nth(1).tap();
+  await expect(screen.getByTestId("left-교통")).toContainText("남은 —");
+});
