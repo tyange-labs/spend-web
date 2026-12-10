@@ -67,3 +67,12 @@ describe("projectedEndBalance (기간 끝 예상 잔액)", () => {
     expect(projectedEndBalance(kept - outflow, needed, spent)).toBe(nowBalance - outflow - (needed - spent));
   });
 });
+
+describe("budgetChanges: 잘못된 칸", () => {
+  const rec = (category: string, current: number | null): RecommendationItem => ({ category, average_monthly: 0, suggested: 0, current_limit: current });
+  it("잘못된 칸(0 등)이 있으면 그 이름을 알려 주고 변경은 비운다 — 화면은 이걸 '바뀜'으로 보고 저장을 켠다", () => {
+    const b = budgetChanges([rec("가", 1000), rec("나", 2000)], { 가: "1500", 나: "0" });
+    expect(b.invalid).toBe("나");
+    expect(b.changes).toEqual([]);
+  });
+});

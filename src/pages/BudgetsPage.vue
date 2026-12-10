@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
-import { budgetChanges, budgetTotals, fillSuggested, projectedEndBalance } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested, parseLimit, projectedEndBalance } from "@/lib/budget";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -68,7 +68,7 @@ const parts = computed(() => ed.previewParts.value);
 const projected = computed(() => (parts.value ? projectedEndBalance(parts.value.end, totals.value.needed, spentSince.value) : null));
 const projectedGap = computed(() => (projected.value === null ? null : targetGap(projected.value, Number(ed.plan.value.allowance_target) || 0)));
 const breakdownOpen = ref(false);
-const budgetDirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
+const budgetDirty = computed(() => { const b = budgetChanges(rows.value, inputs.value); return b.changes.length > 0 || b.invalid !== null; });
 const hasChanges = computed(() => (canWrite.value && budgetDirty.value) || (canPlan.value && ed.dirty.value));
 const periodLabel = computed(() => {
   const s = ed.plan.value.period_start, e = ed.plan.value.period_end;
@@ -97,7 +97,8 @@ async function load() {
       try {
         const at = ed.plan.value.balance_at ?? "";
         const list = await getSpends(periodOf(ed.plan.value, new Date()));
-        spentSince.value = list.filter((s) => s.amount > 0 && (!at || s.spent_at > at)).reduce((a, s) => a + s.amount, 0);
+        // 취소·환불(음수)도 함께 합쳐 대시보드 잔액과 같은 값으로 맞춘다.
+        spentSince.value = Math.max(0, list.filter((s) => !at || s.spent_at > at).reduce((a, s) => a + s.amount, 0));
       } catch { /* 결제를 못 받으면 쓴 돈 0으로 본다(권한 없는 키 등) */ }
     }
     if (rec) inputs.value = Object.fromEntries([...rec.items, { category: "예비비", current_limit: rec.reserve_current }].map((i) => [i.category, i.current_limit === null ? "" : String(i.current_limit)]));
@@ -210,7 +211,7 @@ async function save() {
                   <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }}</div>
                   <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ i.suggested > 0 ? won(i.suggested) : "—" }}</div>
                   <Input
-                    v-model="inputs[i.category]" type="text" inputmode="numeric" placeholder="한도 없음" :aria-label="`${i.category} 월 예산(원)`" :disabled="!canWrite"
+                    v-model="inputs[i.category]" type="text" inputmode="numeric" placeholder="한도 없음" :aria-label="`${i.category} 월 예산(원)`" :aria-invalid="parseLimit(inputs[i.category]) === undefined" :disabled="!canWrite"
                     class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
                   />
                 </div>
@@ -219,7 +220,7 @@ async function save() {
                   <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right">—</div>
                   <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ reserveItem.suggested > 0 ? won(reserveItem.suggested) : "—" }}</div>
                   <Input
-                    v-model="inputs['예비비']" type="text" inputmode="numeric" placeholder="한도 없음" aria-label="예비비 월 예산(원)" :disabled="!canWrite"
+                    v-model="inputs['예비비']" type="text" inputmode="numeric" placeholder="한도 없음" aria-label="예비비 월 예산(원)" :aria-invalid="parseLimit(inputs['예비비']) === undefined" :disabled="!canWrite"
                     class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
                   />
                 </div>

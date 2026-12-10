@@ -1,3 +1,4 @@
+import { nextTick } from "vue";
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/api/types";
 import { usePlanEditor } from "@/usePlanEditor";
@@ -52,5 +53,35 @@ describe("usePlanEditor previewParts", () => {
       ],
     });
     expect(ed.previewParts.value).toEqual({ kept: 500_000, income: 100_000, outflow: 360_000, end: 240_000 });
+  });
+});
+
+describe("센 날의 수입과 지금 남은 돈", () => {
+  const withIncome = (): Plan => ({ ...plan(), kept: 500_000, items: [...plan().items, { date: "2026-12-10", title: "용돈 가", amount: 400_000, kind: "income", repeat: null }, { date: "2026-12-20", title: "나 수입", amount: 100_000, kind: "income", repeat: null }] });
+  it("센 날의 수입 금액을 고치면 지금 남은 돈이 같은 만큼 따라간다", async () => {
+    const ed = usePlanEditor();
+    ed.apply(withIncome());
+    ed.plan.value.items[2]!.amount = 440_000;
+    await nextTick();
+    expect(ed.plan.value.kept).toBe(540_000);
+    ed.plan.value.items[2]!.amount = 390_000;
+    await nextTick();
+    expect(ed.plan.value.kept).toBe(490_000);
+  });
+  it("앞으로 올 수입을 고쳐도 지금 남은 돈은 그대로다", async () => {
+    const ed = usePlanEditor();
+    ed.apply(withIncome());
+    ed.plan.value.items[3]!.amount = 150_000;
+    await nextTick();
+    expect(ed.plan.value.kept).toBe(500_000);
+  });
+  it("따라간 것은 직접 고친 것과 달라서 기준 시각 표시가 그대로 남는다", async () => {
+    const ed = usePlanEditor();
+    ed.apply(withIncome());
+    ed.plan.value.items[2]!.amount = 440_000;
+    await nextTick();
+    expect(ed.asOf.value).not.toBe("");
+    ed.plan.value.kept = 123_000;
+    expect(ed.asOf.value).toBe("");
   });
 });
