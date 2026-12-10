@@ -105,7 +105,7 @@
 
 ## 테스트 (에이전트가 돌리는 것이 기본)
 - 유닛: `bun run test`(vitest). 계산 로직(`src/lib/*`, `usePlanEditor`)은 여기서 잡는다.
-- 화면 금액: `bun run test:e2e`(e2e = Playwright 위에서 도는 러너, `tests/*.e2e.ts`, 설정 `e2e.config.ts`). 목 데이터(가짜 값)로 앱을 직접 띄워(5174) 돌리며 **모델·키·실서버 호출이 없다**(locator만 쓴다). 텔레메트리는 스크립트에서 끈다.
+- 화면 금액(CI에서는 main 병합 때만 돈다 — 실패하면 배포가 멈춘다): `bun run test:e2e`(e2e = Playwright 위에서 도는 러너, `tests/*.e2e.ts`, 설정 `e2e.config.ts`). 목 데이터(가짜 값)로 앱을 직접 띄워(5174) 돌리며 **모델·키·실서버 호출이 없다**(locator만 쓴다). 텔레메트리는 스크립트에서 끈다.
 - 금액이 화면에 나오는 곳을 바꾸면 같은 PR에서 e2e를 고치거나 더한다. 기대값은 앱 코드가 아니라 `src/api/mock.ts`의 가짜 값을 손으로 더해서 적는다. 실제 금액·계좌·대출명은 테스트에 넣지 않는다.
 - 금액 요소에는 `data-testid`를 붙인다(`needed-total`·`fixed-total`·`projected-balance`·`kpi-today`).
 - e2e 패키지는 1.0 전이라 API가 바뀔 수 있다. 업데이트 때는 `bun run test:e2e`로 먼저 확인한다.
