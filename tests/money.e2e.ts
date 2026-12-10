@@ -57,7 +57,8 @@ test("입력: 일정 이름을 한 글자씩 쳐도 포커스가 유지된다(�
   await name.pressSequentially("가나다라");
   await expect(name).toBeFocused();
   await expect(name).toHaveValue("가나다라");
-test("예산: 한도를 고치면 저장이 켜지고, 잘못된 칸(0)이 섞여도 저장이 켜진 채 그 칸이 표시된다", async ({ app, screen }) => {
+});
+
 test("예산: 한도를 고치면 저장이 켜지고, 잘못된 칸이 섞여도 저장이 켜진 채 그 칸이 표시된다", async ({ app, screen }) => {
   await app.open("/budgets");
   await expect(screen.getByRole("button", "저장")).toBeDisabled();
