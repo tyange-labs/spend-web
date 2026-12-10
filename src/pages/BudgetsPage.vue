@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
-import { budgetChanges, budgetTotals, fillSuggested } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested, projectedEndBalance } from "@/lib/budget";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -64,7 +64,7 @@ const spentSince = ref(0);
 const remainingBudget = computed(() => Math.max(0, totals.value.needed - spentSince.value));
 const parts = computed(() => ed.previewParts.value);
 // 센 시각 이후 이미 쓴 돈(오늘까지의 지출)은 잔액에서 빠지고, 앞으로 쓸 변동 예산도 빠진다.
-const projected = computed(() => (parts.value ? parts.value.end - spentSince.value - remainingBudget.value : null));
+const projected = computed(() => (parts.value ? projectedEndBalance(parts.value.end, totals.value.needed, spentSince.value) : null));
 const projectedGap = computed(() => (projected.value === null ? null : targetGap(projected.value, Number(ed.plan.value.allowance_target) || 0)));
 const breakdownOpen = ref(false);
 const budgetDirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
@@ -264,7 +264,7 @@ async function save() {
             </div>
             <div v-if="canPlan" class="tl-fold" :data-open="breakdownOpen">
               <div class="tl-fold__inner">
-                <ul v-if="parts" class="tabular divide-y border-t text-sm">
+                <ul v-if="parts" class="tabular divide-y border-t text-sm" data-testid="breakdown">
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">지금 남은 돈</span><span>{{ won(parts.kept) }}</span></li>
                   <li v-if="spentSince > 0" class="flex justify-between py-2"><span class="text-muted-foreground">오늘까지의 지출</span><span>−{{ won(spentSince) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 수입</span><span>+{{ won(parts.income) }}</span></li>

@@ -48,3 +48,12 @@ export function budgetTotals(items: RecommendationItem[], inputs: Record<string,
   }
   return { needed, suggested, saved };
 }
+
+/**
+ * 기간 끝 예상 잔액 = (일정 기준 끝 잔액) − 센 뒤 이미 쓴 돈 − 앞으로 쓸 변동 예산.
+ * 앞으로 쓸 변동 예산 = 예산 합 − 이미 쓴 돈(넘게 썼으면 0). 센 뒤 쓴 돈은 현금에서도 빠지므로 한 번 더 뺀다 — 빠뜨리면 그만큼 높게 나온다.
+ * `scheduleEnd`는 센 금액 + 예정 수입 − 예정 지출(변동 소비 제외).
+ */
+export function projectedEndBalance(scheduleEnd: number, needed: number, spentSince: number): number {
+  return scheduleEnd - spentSince - Math.max(0, needed - spentSince);
+}
