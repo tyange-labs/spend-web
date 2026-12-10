@@ -40,7 +40,7 @@ onMounted(async () => {
         <p v-else-if="!rows.length" class="text-muted-foreground py-10 text-center text-sm">아직 보고서가 없어요. 주기 첫날에 만들어져요.</p>
         <ul v-else>
           <li v-for="r in rows" :key="r.report_id">
-            <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 border-t py-3 text-left transition-colors" @click="router.push({ name: 'report', params: { id: r.report_id } })">
+            <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'report', params: { id: r.report_id } })">
                   <div class="flex min-w-0 items-center gap-3">
                     <FileText class="text-muted-foreground size-5 shrink-0" />
                     <div class="min-w-0">

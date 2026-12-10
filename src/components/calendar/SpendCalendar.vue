@@ -125,10 +125,10 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
         </template>
       </div>
 
-      <Card class="border-t pt-4">
+      <Card class="pt-4">
         <CardContent class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold">{{ dayLabel(selected) }}<span v-if="selected === today" class="text-muted-foreground font-normal"> · 오늘</span></h2>
-          <ul v-if="dayList.length" class="divide-y">
+          <ul v-if="dayList.length">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">
               <i class="size-2 shrink-0 rounded-full" :style="{ background: layerOf(e.layer).color }" />
               <span class="min-w-0 flex-1">{{ e.title }}<span v-if="e.planned && e.layer !== 'spend'" class="text-muted-foreground ml-1.5 rounded border px-1 text-[10.5px]">예정</span></span>

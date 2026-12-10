@@ -7,7 +7,7 @@ defineProps<{ rows: AuditEntry[] }>();
 
 <template>
   <p v-if="rows.length === 0" class="text-muted-foreground text-sm">아직 변경 기록이 없어요.</p>
-  <ul v-else class="divide-y text-sm">
+  <ul v-else class="text-sm">
     <li v-for="r in rows" :key="r.audit_id" class="space-y-1 py-3">
       <div class="flex items-baseline justify-between gap-3">
         <span class="font-medium">{{ r.action }}</span>

@@ -90,11 +90,11 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
 
         <Reveal v-for="(g, i) in groups" :key="g.day" :index="i + 1">
         <Card :id="`day-${g.day}`" :class="['scroll-mt-20 gap-0 transition-shadow', focusDay === g.day && 'bg-muted/40']">
-          <div class="flex items-baseline justify-between border-b py-2.5 text-sm">
+          <div class="flex items-baseline justify-between py-2.5 text-sm">
             <span class="font-medium">{{ dayLabel(g.day) }}</span>
             <span class="tabular text-muted-foreground text-xs">{{ won(g.total) }}</span>
           </div>
-          <CardContent class="divide-y">
+          <CardContent>
             <div v-for="r in g.items" :key="r.spend_id" class="flex items-start gap-3 py-3">
               <span class="tabular text-muted-foreground w-11 shrink-0 pt-0.5 text-xs">{{ time(r.spent_at) }}</span>
               <div class="min-w-0 flex-1">

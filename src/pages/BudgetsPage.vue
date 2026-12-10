@@ -190,7 +190,7 @@ async function save() {
               </button>
               <div class="tl-fold" :data-open="cycleOpen">
                 <div class="tl-fold__inner">
-                  <div class="grid gap-4 border-t py-4 sm:grid-cols-2 [&>*]:min-w-0">
+                  <div class="grid gap-4 py-4 sm:grid-cols-2 [&>*]:min-w-0">
                     <div class="space-y-2"><Label for="ps">시작일</Label><Input id="ps" v-model="periodStart" type="date" required class="w-full min-w-0" /></div>
                     <div class="space-y-2"><Label for="pe">종료일</Label><Input id="pe" v-model="periodEnd" type="date" required class="w-full min-w-0" /></div>
                     <div class="space-y-2"><Label for="kept">지금 남은 돈 (원)</Label><Input id="kept" v-model.number="ed.plan.value.kept" type="number" inputmode="numeric" min="0" /><p v-if="ed.asOf.value" class="text-muted-foreground text-xs">{{ ed.asOf.value }}</p></div>
@@ -202,17 +202,17 @@ async function save() {
                       <Input v-if="ed.targetOn.value" id="target" v-model.number="ed.plan.value.allowance_target" type="number" inputmode="numeric" min="1" placeholder="원" aria-label="목표 잔액 (원)" />
                     </div>
                   </div>
-                  <div class="space-y-2 border-t py-4">
+                  <div class="space-y-2 py-4">
                     <div class="flex items-center justify-between gap-2">
                       <span class="text-sm font-semibold">수입</span>
                       <Button variant="outline" size="sm" class="gap-1" @click="addIncome"><Plus class="size-4" />추가</Button>
                     </div>
-                    <div class="divide-y">
+                    <div>
                       <PlanItemRow v-for="i in incomeSplit.now" :key="itemKey(i)" :item="i" variant="income" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
                     </div>
                     <details v-if="incomeSplit.past.length" class="text-sm">
                       <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ incomeSplit.past.length }}개</summary>
-                      <div class="divide-y pt-2"><PlanItemRow v-for="i in incomeSplit.past" :key="itemKey(i)" :item="i" variant="income" @remove="ed.remove(i)" /></div>
+                      <div class="pt-2"><PlanItemRow v-for="i in incomeSplit.past" :key="itemKey(i)" :item="i" variant="income" @remove="ed.remove(i)" /></div>
                     </details>
                   </div>
                 </div>
@@ -222,7 +222,7 @@ async function save() {
 
           <!-- ② 필요 예상 예산 -->
           <template v-if="data">
-            <section class="border-t pt-4">
+            <section class="pt-2">
               <div class="text-muted-foreground text-xs">필요 예상 예산</div>
               <div class="tabular text-2xl font-semibold tracking-tight" data-testid="needed-total">{{ won(needed) }}</div>
             </section>
@@ -235,38 +235,37 @@ async function save() {
                 <Button size="sm" :disabled="saving || (canPlan && !!ed.problem.value) || !hasChanges" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
               </div>
             </div>
-            <section class="divide-y">
-                <div class="text-muted-foreground pt-1 pb-1 text-xs font-medium">필수</div>
-                <div v-for="i in essentialItems" :key="i.category" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[1fr_7rem_7rem_15rem]">
-                  <div class="font-medium">{{ i.category }}</div>
-                  <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }}</div>
-                  <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ i.suggested > 0 ? won(i.suggested) : "—" }}</div>
-                  <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
+            <section>
+              <div class="text-muted-foreground pb-1 text-xs font-medium">필수</div>
+              <div v-for="i in essentialItems" :key="i.category" class="py-2">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="font-medium">{{ i.category }}</span>
+                  <span class="text-muted-foreground tabular text-xs">월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}</span>
                 </div>
-                <div class="text-muted-foreground pt-4 pb-1 text-xs font-medium">재량</div>
-                <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[1fr_7rem_7rem_15rem]">
-                  <div>
-                    <div class="font-medium">재량</div>
-                    <div v-if="flexRow.names" class="text-muted-foreground text-xs">{{ flexRow.names }}</div>
-                  </div>
-                  <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ flexRow.average > 0 ? won(flexRow.average) : "—" }}</div>
-                  <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</div>
-                  <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
+                <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="mt-1" />
+              </div>
+              <div class="text-muted-foreground pt-5 pb-1 text-xs font-medium">재량</div>
+              <div class="py-2">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
+                  <span class="text-muted-foreground tabular text-xs">월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</span>
                 </div>
+                <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="mt-1" />
+              </div>
             </section>
           </template>
 
           <template v-if="canPlan">
             <!-- 하위 화면 -->
             <div>
-              <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 border-t py-3 text-left transition-colors" @click="router.push({ name: 'budget-fixed' })">
+              <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'budget-fixed' })">
                     <div class="min-w-0">
                       <div class="text-sm font-semibold">고정비용</div>
                       <div class="tabular text-muted-foreground text-xs" data-testid="fixed-total">{{ fixedCount }}건 · {{ won(fixed.total) }}</div>
                     </div>
                     <ChevronRight class="text-muted-foreground size-4 shrink-0" />
               </button>
-              <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 border-t py-3 text-left transition-colors" @click="router.push({ name: 'budget-loans' })">
+              <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'budget-loans' })">
                     <div class="min-w-0">
                       <div class="text-sm font-semibold">원리금 출납</div>
                       <div class="tabular text-muted-foreground text-xs">{{ groups.loan.length }}건 · 매월 {{ won(loanTotal) }}</div>
@@ -276,7 +275,7 @@ async function save() {
             </div>
           </template>
 
-          <div v-if="canPlan" class="space-y-3 border-t pt-4">
+          <div v-if="canPlan" class="space-y-3 pt-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button v-if="canPlan" type="button" class="touch-manipulation text-left" :aria-expanded="breakdownOpen" @click="breakdownOpen = !breakdownOpen">
                 <span class="text-muted-foreground flex items-center gap-1 text-sm">기간 끝 예상 잔액<ChevronDown :class="cn('size-4 transition-transform', breakdownOpen && 'rotate-180')" /></span>
@@ -286,7 +285,7 @@ async function save() {
             </div>
             <div v-if="canPlan" class="tl-fold" :data-open="breakdownOpen">
               <div class="tl-fold__inner">
-                <ul v-if="parts" class="tabular divide-y border-t text-sm" data-testid="breakdown">
+                <ul v-if="parts" class="tabular text-sm" data-testid="breakdown">
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">지금 남은 돈</span><span>{{ won(parts.kept) }}</span></li>
                   <li v-if="spentSince > 0" class="flex justify-between py-2"><span class="text-muted-foreground">오늘까지의 지출</span><span>−{{ won(spentSince) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 수입</span><span>+{{ won(parts.income) }}</span></li>

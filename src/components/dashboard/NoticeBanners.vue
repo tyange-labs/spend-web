@@ -14,7 +14,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <button v-if="notices && notices.budget" type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 border-t py-3 text-left transition-colors" @click="router.push({ name: 'budgets' })">
+  <button v-if="notices && notices.budget" type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'budgets' })">
     <div class="flex min-w-0 items-center gap-3"><PiggyBank class="size-5 shrink-0" /><div class="min-w-0 text-sm font-semibold">이번 달 예산을 정해 볼까요?</div></div>
     <ChevronRight class="text-muted-foreground size-4 shrink-0" />
   </button>

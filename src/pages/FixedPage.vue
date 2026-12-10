@@ -76,7 +76,7 @@ async function save() {
               </DropdownMenu>
         </CardHeader>
         <CardContent class="space-y-4">
-          <div v-if="fixedSplit.now.length" class="divide-y">
+          <div v-if="fixedSplit.now.length" >
             <PlanItemRow v-for="i in fixedSplit.now" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
           </div>
           <div v-for="g in groups.cards" :key="itemKey(g.card)" class="py-1">
@@ -89,12 +89,12 @@ async function save() {
             </div>
             <Button variant="ghost" size="sm" class="ml-3 mt-1 gap-1" @click="addChild(g.card)"><Plus class="size-4" />포함 항목 추가</Button>
           </div>
-          <div v-if="groups.orphans.length" class="divide-y">
+          <div v-if="groups.orphans.length" >
             <PlanItemRow v-for="i in groups.orphans" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" />
           </div>
           <details v-if="fixedSplit.past.length" class="text-sm">
             <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ fixedSplit.past.length }}개</summary>
-            <div class="divide-y pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
+            <div class="pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="itemKey(i)" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
           </details>
         </CardContent>
       </Card>

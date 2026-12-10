@@ -7,7 +7,7 @@ defineProps<{ title: string; value: string; sub?: string; icon?: Component; tone
 </script>
 
 <template>
-  <Card class="gap-1 border-t pt-4">
+  <Card class="gap-1 pt-4">
     <CardContent>
       <div class="text-muted-foreground flex items-center justify-between text-sm">
         <span>{{ title }}</span>
