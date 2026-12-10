@@ -2,7 +2,7 @@ import { computed, ref } from "vue";
 import { toast } from "vue-sonner";
 import { getPlan, putPlan } from "@/api/spend";
 import type { Plan, PlanItem } from "@/api/types";
-import { balanceSeries, targetGap } from "@/lib/aggregate";
+import { balanceSeries, occurrences, targetGap } from "@/lib/aggregate";
 import { customPeriod, defaultRange, kstDate } from "@/lib/cycle";
 import { emptyPlan, newItem, normalizePlan, validatePlan } from "@/lib/plan";
 
@@ -95,6 +95,19 @@ export function usePlanEditor() {
     const s = balanceSeries(n, [], customPeriod(n.period_start!, n.period_end!), todayYmd());
     return s.length ? s[s.length - 1]!.balance : null;
   });
+  /** 미리보기의 구성: 센 금액 + (센 날 이후) 예정 수입 − 예정 지출 = 일정 기준 기간 끝 잔액. 알림 전용 항목은 0으로 빠진다. */
+  const previewParts = computed(() => {
+    if (problem.value || preview.value === null) return null;
+    const n = normalizePlan(plan.value);
+    const p = customPeriod(n.period_start!, n.period_end!);
+    const anchorDay = (n.balance_at ?? nowKst()).slice(0, 10);
+    let income = 0, outflow = 0;
+    for (const o of occurrences(n, p.start, p.endExclusive)) {
+      if (o.date <= anchorDay) continue;
+      if (o.amount > 0) income += o.amount; else outflow += -o.amount;
+    }
+    return { kept: n.kept, income, outflow, end: preview.value };
+  });
   const previewGap = computed(() => (preview.value === null ? null : targetGap(preview.value, Number(plan.value.allowance_target) || 0)));
 
   /** 항목 추가. 돌려준 객체가 plan.items 안의 그 항목(참조)이라 바로 고칠 수 있다. */
@@ -117,5 +130,5 @@ export function usePlanEditor() {
   }
 
   const todayDate = todayYmd;
-  return { plan, loaded, loadedAt, saving, dirty, problem, check, load, save, apply, add, remove, rename, targetOn, toggleTarget, preview, previewGap, asOf, todayDate, notify: toast };
+  return { previewParts, plan, loaded, loadedAt, saving, dirty, problem, check, load, save, apply, add, remove, rename, targetOn, toggleTarget, preview, previewGap, asOf, todayDate, notify: toast };
 }
