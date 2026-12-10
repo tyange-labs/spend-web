@@ -58,7 +58,7 @@ async function save() {
         <template #skeleton><SkeletonRows :count="5" row-height="3.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
         <div v-else class="space-y-4">
-          <Card class="shadow-xs">
+          <Card >
             <CardHeader class="flex flex-row items-center justify-between gap-2">
               <div class="min-w-0">
                 <CardTitle class="text-sm">원리금</CardTitle>
@@ -67,20 +67,16 @@ async function save() {
               <Button variant="outline" size="sm" class="gap-1" @click="add"><Plus class="size-4" />추가</Button>
             </CardHeader>
             <CardContent>
-              <div class="divide-y">
+              <div>
                 <PlanItemRow v-for="i in loans" :key="itemKey(i)" :item="i" variant="loan" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
               </div>
             </CardContent>
           </Card>
 
-          <button v-if="perms.can('checklist:read')" type="button" class="w-full text-left" @click="router.push({ name: 'checklist' })">
-            <Card class="hover:bg-muted/40 shadow-xs transition-colors">
-              <CardContent class="flex items-center justify-between gap-3">
+          <button v-if="perms.can('checklist:read')" type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'checklist' })">
                 <div class="text-sm font-semibold">출납 체크리스트</div>
                 <ChevronRight class="text-muted-foreground size-4 shrink-0" />
-              </CardContent>
-            </Card>
-          </button>
+              </button>
           <StickySave :show="ed.dirty.value" :saving="saving" :problem="ed.problem.value" @save="save" />
         </div>
       </CrossfadeSwap>

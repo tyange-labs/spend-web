@@ -144,7 +144,7 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         </div>
       </div>
 
-      <ul v-if="data?.simple" :class="cn('divide-y transition-opacity', loading && 'opacity-60')">
+      <ul v-if="data?.simple" :class="cn('transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
           <button type="button" class="hover:bg-accent/40 flex w-full touch-manipulation items-center gap-3 rounded-lg px-1 py-3 text-left" @click="pick(i.key)">
             <SquareCheck v-if="selected.has(i.key)" class="text-primary size-5 shrink-0" /><Square v-else class="text-muted-foreground size-5 shrink-0" />
@@ -157,10 +157,10 @@ const stateText = { done: "확정", overdue: "확인 필요", waiting: "오늘",
         </li>
       </ul>
 
-      <ul v-else :class="cn('space-y-2 transition-opacity', loading && 'opacity-60')">
+      <ul v-else :class="cn('transition-opacity', loading && 'opacity-60')">
         <li v-for="i in items" :key="i.key">
-          <Card :class="cn(i.confirmed && 'border-success/40')">
-            <CardContent class="space-y-3 p-4">
+          <Card class="gap-0">
+            <CardContent class="space-y-3 py-4">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">

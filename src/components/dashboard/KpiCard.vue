@@ -7,8 +7,8 @@ defineProps<{ title: string; value: string; sub?: string; icon?: Component; tone
 </script>
 
 <template>
-  <Card class="gap-2 py-5 shadow-xs">
-    <CardContent class="px-5">
+  <Card class="gap-1 pt-4">
+    <CardContent>
       <div class="text-muted-foreground flex items-center justify-between text-sm">
         <span>{{ title }}</span>
         <slot name="action"><component :is="icon" v-if="icon" class="size-4" /></slot>

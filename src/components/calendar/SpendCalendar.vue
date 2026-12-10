@@ -103,7 +103,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
     </div>
 
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div :class="cn('bg-border grid grid-cols-7 gap-px overflow-hidden rounded-xl border transition-opacity', loading && 'opacity-60')" role="grid" :aria-label="monthTitle(month)">
+      <div :class="cn('bg-border grid grid-cols-7 gap-px overflow-hidden transition-opacity', loading && 'opacity-60')" role="grid" :aria-label="monthTitle(month)">
         <div v-for="w in WEEKDAYS" :key="w" class="bg-card text-muted-foreground py-1.5 text-center text-xs" role="columnheader">{{ w }}</div>
         <template v-for="wk in weeks" :key="wk[0]">
           <button
@@ -125,17 +125,17 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
         </template>
       </div>
 
-      <Card>
-        <CardContent class="flex flex-col gap-2 p-4">
+      <Card class="pt-4">
+        <CardContent class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold">{{ dayLabel(selected) }}<span v-if="selected === today" class="text-muted-foreground font-normal"> · 오늘</span></h2>
-          <ul v-if="dayList.length" class="divide-y">
+          <ul v-if="dayList.length">
             <li v-for="e in dayList" :key="e.layer + e.title" class="flex items-center gap-2 py-2 text-sm">
               <i class="size-2 shrink-0 rounded-full" :style="{ background: layerOf(e.layer).color }" />
               <span class="min-w-0 flex-1">{{ e.title }}<span v-if="e.planned && e.layer !== 'spend'" class="text-muted-foreground ml-1.5 rounded border px-1 text-[10.5px]">예정</span></span>
               <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : e.layer === 'spend' && e.refund ? '+' : '−' }}{{ won(e.amount) }}</b>
             </li>
           </ul>
-          <p v-else class="text-muted-foreground flex min-h-32 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
+          <p v-else class="text-muted-foreground text-sm">내역 없음</p>
         </CardContent>
       </Card>
     </div>

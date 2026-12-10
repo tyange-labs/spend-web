@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
     </div>
 
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Card v-for="n in 3" :key="n" class="gap-2 py-5 shadow-xs">
+      <Card v-for="n in 3" :key="n" class="gap-2 py-5">
         <CardContent class="space-y-3 px-5">
           <i class="tl-skeleton h-4 w-20" />
           <i class="tl-skeleton h-8 w-36" />
@@ -23,8 +23,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
     <section class="space-y-4">
       <div class="flex gap-2"><i v-for="n in 5" :key="n" class="tl-skeleton h-8 w-24 rounded-full" /></div>
       <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card class="shadow-xs"><CardContent><i class="tl-skeleton h-[420px] w-full" /></CardContent></Card>
-        <Card class="shadow-xs"><CardHeader><i class="tl-skeleton h-4 w-24" /></CardHeader><CardContent class="space-y-3"><i v-for="n in 3" :key="n" class="tl-skeleton h-4 w-full" /></CardContent></Card>
+        <Card ><CardContent><i class="tl-skeleton h-[420px] w-full" /></CardContent></Card>
+        <Card ><CardHeader><i class="tl-skeleton h-4 w-24" /></CardHeader><CardContent class="space-y-3"><i v-for="n in 3" :key="n" class="tl-skeleton h-4 w-full" /></CardContent></Card>
       </div>
     </section>
   </div>

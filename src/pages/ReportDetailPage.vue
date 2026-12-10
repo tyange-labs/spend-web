@@ -37,7 +37,7 @@ onMounted(async () => {
       <CrossfadeSwap :loading="loading">
         <template #skeleton><SkeletonRows :count="4" row-height="3rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
-        <Card v-else-if="report" class="shadow-xs">
+        <Card v-else-if="report" >
           <CardContent class="space-y-4">
             <div>
               <h2 class="text-lg font-semibold tracking-tight">{{ report.title }}</h2>

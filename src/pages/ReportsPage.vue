@@ -7,7 +7,6 @@ import { useBadges } from "@/stores/badges";
 import type { ReportSummary } from "@/api/types";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 
@@ -38,12 +37,10 @@ onMounted(async () => {
       <CrossfadeSwap :loading="loading">
         <template #skeleton><SkeletonRows :count="3" row-height="4.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
-        <p v-else-if="!rows.length" class="text-muted-foreground py-10 text-center text-sm">아직 보고서가 없어요. 주기 첫날에 만들어져요.</p>
-        <ul v-else class="space-y-2">
+        <p v-else-if="!rows.length" class="text-muted-foreground text-sm">보고서 없음</p>
+        <ul v-else>
           <li v-for="r in rows" :key="r.report_id">
-            <button type="button" class="w-full text-left" @click="router.push({ name: 'report', params: { id: r.report_id } })">
-              <Card class="hover:bg-muted/40 shadow-xs transition-colors">
-                <CardContent class="flex items-center justify-between gap-3">
+            <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'report', params: { id: r.report_id } })">
                   <div class="flex min-w-0 items-center gap-3">
                     <FileText class="text-muted-foreground size-5 shrink-0" />
                     <div class="min-w-0">
@@ -52,9 +49,7 @@ onMounted(async () => {
                     </div>
                   </div>
                   <ChevronRight class="text-muted-foreground size-4 shrink-0" />
-                </CardContent>
-              </Card>
-            </button>
+                </button>
           </li>
         </ul>
       </CrossfadeSwap>

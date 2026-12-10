@@ -35,18 +35,14 @@ onMounted(async () => {
     <AppHeader title="설정" />
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <button v-if="perms.can('plan:write')" type="button" class="w-full text-left" @click="router.push({ name: 'budgets' })">
-        <Card class="hover:bg-muted/40 shadow-xs transition-colors">
-          <CardContent class="flex items-center justify-between gap-3">
+      <button v-if="perms.can('plan:write')" type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'budgets' })">
             <div>
               <div class="text-sm font-semibold">예산</div>
             </div>
             <ChevronRight class="text-muted-foreground size-4 shrink-0" />
-          </CardContent>
-        </Card>
-      </button>
+          </button>
 
-      <Card v-if="perms.can('history:read')" class="shadow-xs">
+      <Card v-if="perms.can('history:read')" class="pt-4">
         <CardHeader>
           <CardTitle class="text-sm">변경 기록</CardTitle>
           <CardDescription>누가 언제 무엇을 바꿨는지 최근 100건까지 보여요. 금액 같은 값은 기록에 남기지 않아요.</CardDescription>

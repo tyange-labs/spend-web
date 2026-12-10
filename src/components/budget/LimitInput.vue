@@ -12,7 +12,7 @@ const none = computed(() => parseLimit(model.value) === null);
 
 <template>
   <div class="flex items-center gap-2">
-    <Input v-model="model" type="text" inputmode="numeric" :aria-label="`${label} 월 예산(원)`" :aria-invalid="parseLimit(model) === undefined" :disabled="disabled" class="tabular min-w-0 flex-1 text-right" />
-    <Button type="button" size="sm" :variant="none ? 'secondary' : 'outline'" :aria-pressed="none" :disabled="disabled" @click="model = ''">한도 없음</Button>
+    <Input v-model="model" type="text" inputmode="numeric" :aria-label="`${label} 월 예산(원)`" :aria-invalid="parseLimit(model) === undefined" :disabled="disabled" class="tabular min-w-0 flex-1 rounded-none border-0 border-b bg-transparent px-0 text-right shadow-none focus-visible:ring-0 dark:bg-transparent" />
+    <Button type="button" size="sm" :variant="none ? 'secondary' : 'ghost'" :aria-pressed="none" :disabled="disabled" @click="model = ''">한도 없음</Button>
   </div>
 </template>
