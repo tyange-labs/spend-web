@@ -1,12 +1,12 @@
 import type { RecommendationItem } from "@/api/types";
 
-/** 입력칸 문자열을 원 단위 정수로. 비었으면 null(한도 없음), 숫자가 아니거나 0 이하면 undefined(잘못된 값). */
+/** 입력칸 문자열을 원 단위 정수로. 비었거나 0이면 null(한도 없음), 숫자가 아니면 undefined(잘못된 값). */
 export function parseLimit(text: string): number | null | undefined {
   const t = text.trim().replace(/[,원\s]/g, "");
   if (t === "") return null;
   if (!/^\d+$/.test(t)) return undefined;
   const n = Number(t);
-  return n > 0 ? n : undefined;
+  return n > 0 ? n : null;
 }
 
 /** 입력과 지금 한도가 다른 카테고리만 저장 대상으로. 잘못된 값이 하나라도 있으면 그 카테고리 이름을 돌려준다. */
