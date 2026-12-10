@@ -7,6 +7,7 @@ import AppHeader from "@/components/AppHeader.vue";
 import PlanItemRow from "@/components/budget/PlanItemRow.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { won } from "@/lib/format";
@@ -64,7 +65,13 @@ async function save() {
             <CardTitle class="text-sm">고정비용</CardTitle>
             <div class="tabular text-muted-foreground text-xs">{{ fixed.period.label }} · {{ won(fixed.total) }}</div>
           </div>
-          <Button variant="outline" size="sm" class="gap-1" @click="addFixed"><Plus class="size-4" />추가</Button>
+          <DropdownMenu>
+                <DropdownMenuTrigger as-child><Button variant="outline" size="sm" class="gap-1"><Plus class="size-4" />추가</Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem @select="addFixed">고정비용</DropdownMenuItem>
+                  <DropdownMenuItem @select="addCard">카드대금</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
         </CardHeader>
         <CardContent class="space-y-4">
           <div v-if="fixedSplit.now.length" class="divide-y">
@@ -87,7 +94,6 @@ async function save() {
             <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ fixedSplit.past.length }}개</summary>
             <div class="divide-y pt-2"><PlanItemRow v-for="i in fixedSplit.past" :key="i.title + i.date" :item="i" variant="fixed" :cards="cardItems" @remove="ed.remove(i)" /></div>
           </details>
-          <Button variant="outline" size="sm" class="gap-1" @click="addCard"><Plus class="size-4" />카드대금 추가</Button>
         </CardContent>
       </Card>
 
