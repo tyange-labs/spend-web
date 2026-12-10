@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LimitInput from "@/components/budget/LimitInput.vue";
 import { itemKey } from "@/lib/plan";
 import { ChevronDown, ChevronRight, Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
-import { budgetChanges, budgetTotals, fillSuggested, parseLimit, projectedEndBalance } from "@/lib/budget";
+import { budgetChanges, budgetTotals, fillSuggested, projectedEndBalance } from "@/lib/budget";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -206,23 +207,17 @@ async function save() {
             </div>
             <Card class="shadow-xs">
               <CardContent class="divide-y p-0">
-                <div v-for="i in items" :key="i.category" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_8rem]">
+                <div v-for="i in items" :key="i.category" class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_15rem]">
                   <div class="font-medium">{{ i.category }}</div>
                   <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right"><span class="sm:hidden">월평균 </span>{{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }}</div>
                   <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ i.suggested > 0 ? won(i.suggested) : "—" }}</div>
-                  <Input
-                    v-model="inputs[i.category]" type="text" inputmode="numeric" placeholder="한도 없음" :aria-label="`${i.category} 월 예산(원)`" :aria-invalid="parseLimit(inputs[i.category]) === undefined" :disabled="!canWrite"
-                    class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
-                  />
+                  <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
                 </div>
-                <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_8rem]">
+                <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 p-4 sm:grid-cols-[1fr_7rem_7rem_15rem]">
                   <div class="font-medium">예비비</div>
                   <div class="text-muted-foreground tabular text-xs sm:order-2 sm:text-right">—</div>
                   <div class="tabular text-xs sm:order-3 sm:text-right"><span class="text-muted-foreground sm:hidden">추천 </span>{{ reserveItem.suggested > 0 ? won(reserveItem.suggested) : "—" }}</div>
-                  <Input
-                    v-model="inputs['예비비']" type="text" inputmode="numeric" placeholder="한도 없음" aria-label="예비비 월 예산(원)" :aria-invalid="parseLimit(inputs['예비비']) === undefined" :disabled="!canWrite"
-                    class="tabular col-span-2 text-right sm:order-4 sm:col-span-1"
-                  />
+                  <LimitInput v-model="inputs['예비비']" label="예비비" :disabled="!canWrite" class="col-span-2 sm:order-4 sm:col-span-1" />
                 </div>
               </CardContent>
             </Card>

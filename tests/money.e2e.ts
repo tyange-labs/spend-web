@@ -90,3 +90,13 @@ test("예산: 0을 넣으면 '한도 없음'으로 처리되어 오류 없이 �
   await expect(screen.getByRole("button", "저장")).toBeEnabled();
   await expect(screen.getByTestId("needed-total")).toHaveText("210,000원");
 });
+
+test("예산: '한도 없음' 버튼을 누르면 칸이 비워지고 눌린 상태가 되며 저장이 켜진다", async ({ app, screen }) => {
+  await app.open("/budgets");
+  await expect(screen.getByLabel("카페 월 예산(원)")).toHaveValue("60000");
+  await screen.getByRole("button", "한도 없음").nth(1).tap();
+  await expect(screen.getByLabel("카페 월 예산(원)")).toHaveValue("");
+  await expect(screen.getByRole("button", "한도 없음").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(screen.getByRole("button", "저장")).toBeEnabled();
+  await expect(screen.getByTestId("needed-total")).toHaveText("210,000원");
+});
