@@ -255,22 +255,28 @@ async function save() {
                 <button type="button" class="block w-full touch-manipulation text-left" :data-testid="`row-${i.category}`" :aria-expanded="isOpen(i.category)" @click="toggleRow(i.category)">
                   <span class="flex items-baseline justify-between gap-3">
                     <span class="font-medium">{{ i.category }}</span>
-                    <span class="tabular text-sm font-semibold" :data-testid="`left-${i.category}`">남은 {{ leftOf(i.category) === null ? "—" : won(leftOf(i.category)!) }}</span>
+                    <span class="tabular text-sm font-semibold" :data-testid="`left-${i.category}`">잔여 {{ leftOf(i.category) === null ? "—" : won(leftOf(i.category)!) }}</span>
                   </span>
-                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(i.category) }} · 쓴 {{ won(usedOf(i.category)) }} · 월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}</span>
+                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(i.category) }} · 지출 {{ won(usedOf(i.category)) }}</span>
                 </button>
-                <LimitInput v-if="isOpen(i.category)" v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="mt-1" />
+                <div v-if="isOpen(i.category)" class="mt-1" :data-testid="`edit-${i.category}`">
+                  <div class="text-muted-foreground tabular pb-1 text-xs">월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}</div>
+                  <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" />
+                </div>
               </div>
               <div class="text-muted-foreground pt-5 pb-1 text-xs font-medium">재량</div>
               <div class="py-2">
                 <button type="button" class="block w-full touch-manipulation text-left" data-testid="row-재량" :aria-expanded="isOpen(FLEX_KEY)" @click="toggleRow(FLEX_KEY)">
                   <span class="flex items-baseline justify-between gap-3">
                     <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
-                    <span class="tabular text-sm font-semibold" data-testid="left-재량">남은 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
+                    <span class="tabular text-sm font-semibold" data-testid="left-재량">잔여 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
                   </span>
-                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(FLEX_KEY) }} · 쓴 {{ won(flexUsed) }} · 월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</span>
+                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(FLEX_KEY) }} · 지출 {{ won(flexUsed) }}</span>
                 </button>
-                <LimitInput v-if="isOpen(FLEX_KEY)" v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="mt-1" />
+                <div v-if="isOpen(FLEX_KEY)" class="mt-1" data-testid="edit-재량">
+                  <div class="text-muted-foreground tabular pb-1 text-xs">월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</div>
+                  <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" />
+                </div>
               </div>
             </section>
           </template>
@@ -310,8 +316,8 @@ async function save() {
                   <li v-if="spentSince > 0" class="flex justify-between py-2"><span class="text-muted-foreground">오늘까지의 지출</span><span>−{{ won(spentSince) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 수입</span><span>+{{ won(parts.income) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 지출(카드대금·직접 출금)</span><span>−{{ won(parts.outflow) }}</span></li>
-                  <li class="flex justify-between py-2"><span class="text-muted-foreground">필수 남은 한도</span><span>−{{ won(essentialLeftValue) }}</span></li>
-                  <li class="flex justify-between py-2"><span class="text-muted-foreground">재량 남은 한도</span><span>−{{ won(flexLeftValue) }}</span></li>
+                  <li class="flex justify-between py-2"><span class="text-muted-foreground">필수 잔여 한도</span><span>−{{ won(essentialLeftValue) }}</span></li>
+                  <li class="flex justify-between py-2"><span class="text-muted-foreground">재량 잔여 한도</span><span>−{{ won(flexLeftValue) }}</span></li>
                 </ul>
               </div>
             </div>
