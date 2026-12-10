@@ -37,7 +37,7 @@ onMounted(async () => {
       <CrossfadeSwap :loading="loading">
         <template #skeleton><SkeletonRows :count="3" row-height="4.5rem" /></template>
         <p v-if="error" class="text-destructive text-sm">불러오지 못했어요: {{ error }}</p>
-        <p v-else-if="!rows.length" class="text-muted-foreground py-10 text-center text-sm">아직 보고서가 없어요. 주기 첫날에 만들어져요.</p>
+        <p v-else-if="!rows.length" class="text-muted-foreground text-sm">보고서 없음</p>
         <ul v-else>
           <li v-for="r in rows" :key="r.report_id">
             <button type="button" class="hover:bg-muted/40 flex w-full items-center justify-between gap-3 py-3 text-left transition-colors" @click="router.push({ name: 'report', params: { id: r.report_id } })">

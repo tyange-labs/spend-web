@@ -86,7 +86,7 @@ const sum = computed(() => shown.value.reduce((s, r) => s + r.amount, 0));
 
         </Reveal>
 
-        <p v-if="groups.length === 0" class="text-muted-foreground py-10 text-center text-sm">조건에 맞는 결제가 없어요.</p>
+        <p v-if="groups.length === 0" class="text-muted-foreground text-sm">결제 없음</p>
 
         <Reveal v-for="(g, i) in groups" :key="g.day" :index="i + 1">
         <Card :id="`day-${g.day}`" :class="['scroll-mt-20 gap-0 transition-shadow', focusDay === g.day && 'bg-muted/40']">

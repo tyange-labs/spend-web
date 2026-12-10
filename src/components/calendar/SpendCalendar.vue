@@ -135,7 +135,7 @@ const dots = (list: { layer: LayerId }[]) => [...new Set(list.map((e) => e.layer
               <b :class="cn('tabular font-semibold', e.layer === 'income' && 'text-(--cal-income)')">{{ e.layer === 'income' ? '+' : e.layer === 'spend' && e.refund ? '+' : '−' }}{{ won(e.amount) }}</b>
             </li>
           </ul>
-          <p v-else class="text-muted-foreground flex min-h-32 items-center justify-center text-center text-sm">켜 둔 항목에 표시할 내역이 없어요.</p>
+          <p v-else class="text-muted-foreground text-sm">내역 없음</p>
         </CardContent>
       </Card>
     </div>
