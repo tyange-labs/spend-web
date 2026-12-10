@@ -63,6 +63,8 @@ export interface Occurrence {
   face: number;
   /** 일정이 지정한 캘린더 층(표시 전용) */
   layer?: PlanItem["layer"];
+  /** 카드대금 안에 이미 들어 있는 항목(캘린더에서는 숨긴다) */
+  inCard?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -78,7 +80,7 @@ const signedAmount = (i: PlanItem): number => (i.kind === "expense" ? -Math.abs(
 export function occurrences(plan: Plan, from: string, to: string): Occurrence[] {
   const out: Occurrence[] = [];
   for (const item of plan.items) {
-    const base = { title: item.title, amount: signedAmount(item), kind: item.kind, face: Math.abs(item.amount), layer: item.layer ?? null };
+    const base = { title: item.title, amount: signedAmount(item), kind: item.kind, face: Math.abs(item.amount), layer: item.layer ?? null, inCard: item.in_card === true };
     if (item.repeat !== "monthly") {
       if (item.date >= from && item.date < to) out.push({ ...base, date: item.date, repeat: false });
       continue;

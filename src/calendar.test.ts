@@ -69,3 +69,16 @@ describe("calendar layer override", () => {
     expect(e.map((x) => [x.layer, x.amount])).toEqual([["fixed", 1000]]);
   });
 });
+
+describe("calendar in_card", () => {
+  it("카드대금 안에 든 항목은 캘린더에서 숨기고 층 합계에도 넣지 않는다", () => {
+    const p: Plan = { cycle_start_day: 10, allowance_target: 0, kept: 0, holding: 0, items: [
+      { date: "2026-12-15", title: "A카드 대금", amount: 300_000, kind: "expense", repeat: "monthly" },
+      { date: "2026-12-15", title: "A 할부", amount: 100_000, kind: "info", repeat: "monthly", layer: "fixed", in_card: true },
+      { date: "2026-12-20", title: "보험료", amount: 60_000, kind: "info", repeat: "monthly", layer: "fixed" },
+    ] };
+    const e = calendarEntries(p, [], "2026-12-01", "2027-01-01", "2026-12-10");
+    expect(e.map((x) => x.title).sort()).toEqual(["A카드 대금", "보험료"]);
+    expect(layerTotals(e, "2026-12").fixed).toBe(60_000);
+  });
+});
