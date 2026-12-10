@@ -89,4 +89,4 @@
 10. **데이터가 적은 상태(짧은 기간·빈 상태)에서도 보기 좋게.**
 11. **누르면 즉시 반응(낙관적 갱신) + 처리 중 표시**, **로딩도 점프 없이**(실제 구성 뼈대, 재조회에 뼈대로 돌아가지 않기, 잔상 없음).
 12. **작업 방식**: PR까지만, 배포는 사용자가 "배포해줘"라고 할 때. 화면은 로컬 개발 서버(tailscale)로 먼저 확인, 폰에서만 생기는 것은 확인하지 못했다고 보고. 피드백은 표시한 부분만 최소로. 개인 데이터는 저장소·외부·메모리에 올리지 않는다.
-- **저장소 이름 변경(2026-12-10, 사용자 요청)**: GitHub `tyange-labs/spend-web` → `tyange-labs/tyange-money`, 로컬 폴더도 `~/dev/tyange-money`. 옛 주소는 GitHub이 새 주소로 넘겨 준다. **서버의 배포 경로 `/home/ubuntu/spend-web`(`deploy.yml`의 `DEPLOY_PATH` 기본값, nginx가 서빙하는 곳)은 일부러 그대로 뒀다** — 바꾸려면 nginx와 `DEPLOY_PATH` 변수를 함께 옮겨야 한다.
+- **저장소 이름 변경(2026-12-10, 사용자 요청)**: GitHub `tyange-labs/spend-web` → `tyange-labs/tyange-money`, 로컬 폴더도 `~/dev/tyange-money`. 옛 주소는 GitHub이 새 주소로 넘겨 준다. 서버의 배포 경로도 `/home/ubuntu/spend-web` → **`/home/ubuntu/tyange-money`**로 옮겼다(`deploy.yml`의 `DEPLOY_PATH` 기본값과 nginx `money.tyange.com`의 `root`를 함께 바꿈; `DEPLOY_PATH` 변수는 설정돼 있지 않다). 경로를 또 바꿀 땐 둘을 같이 바꾼다.

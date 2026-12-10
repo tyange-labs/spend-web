@@ -34,6 +34,6 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           source: dist/
-          target: ${{ vars.DEPLOY_PATH || '/home/ubuntu/spend-web' }}
+          target: ${{ vars.DEPLOY_PATH || '/home/ubuntu/tyange-money' }}
           strip_components: 1
           rm: true
