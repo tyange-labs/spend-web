@@ -1,3 +1,4 @@
+import { toRaw } from "vue";
 import type { Plan, PlanItem } from "@/api/types";
 
 /** 서버(`spend_api.rs::validate_plan`)와 같은 규칙. 화면에서 먼저 알려 주려고 같은 검사를 한 번 더 한다. */
@@ -79,4 +80,14 @@ export function normalizePlan(plan: Plan): Plan {
     period_end: plan.period_end || null,
     balance_at: plan.balance_at || null,
   };
+}
+
+// v-for 키: 이름·날짜로 만들면 글자를 칠 때마다 키가 바뀌어 칸이 다시 만들어지고 포커스가 사라진다. 항목 객체마다 한 번 정한 번호를 쓴다.
+const itemIds = new WeakMap<object, number>();
+let nextItemId = 1;
+export function itemKey(item: object): number {
+  const raw = toRaw(item);
+  let id = itemIds.get(raw);
+  if (id === undefined) { id = nextItemId++; itemIds.set(raw, id); }
+  return id;
 }

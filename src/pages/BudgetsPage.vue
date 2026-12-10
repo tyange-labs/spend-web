@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { itemKey } from "@/lib/plan";
 import { ChevronDown, ChevronRight, Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
@@ -146,7 +147,7 @@ async function save() {
           <!-- ① 주기 -->
           <Card v-if="canPlan" class="shadow-xs">
             <CardContent class="p-0">
-              <button type="button" class="flex w-full touch-manipulation items-center gap-3 p-4 text-left" :aria-expanded="cycleOpen" @click="cycleOpen = !cycleOpen">
+              <button type="button" class="flex w-full touch-manipulation items-center gap-3 p-4 text-left"  data-testid="cycle-toggle" :aria-expanded="cycleOpen" @click="cycleOpen = !cycleOpen">
                 <span class="min-w-0 flex-1">
                   <span class="tabular block text-2xl font-semibold tracking-tight">{{ periodLabel }}</span>
                   <span class="text-muted-foreground tabular block text-xs">지금 남은 돈 {{ won(ed.plan.value.kept) }} · {{ ed.targetOn.value ? `목표 ${won(Number(ed.plan.value.allowance_target) || 0)}` : "목표 없음" }}</span>
@@ -173,11 +174,11 @@ async function save() {
                       <Button variant="outline" size="sm" class="gap-1" @click="addIncome"><Plus class="size-4" />추가</Button>
                     </div>
                     <div class="divide-y">
-                      <PlanItemRow v-for="i in incomeSplit.now" :key="i.title + i.date" :item="i" variant="income" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
+                      <PlanItemRow v-for="i in incomeSplit.now" :key="itemKey(i)" :item="i" variant="income" :start-open="fresh.has(i)" @remove="ed.remove(i)" />
                     </div>
                     <details v-if="incomeSplit.past.length" class="text-sm">
                       <summary class="text-muted-foreground cursor-pointer text-xs">지난 항목 {{ incomeSplit.past.length }}개</summary>
-                      <div class="divide-y pt-2"><PlanItemRow v-for="i in incomeSplit.past" :key="i.title + i.date" :item="i" variant="income" @remove="ed.remove(i)" /></div>
+                      <div class="divide-y pt-2"><PlanItemRow v-for="i in incomeSplit.past" :key="itemKey(i)" :item="i" variant="income" @remove="ed.remove(i)" /></div>
                     </details>
                   </div>
                 </div>
