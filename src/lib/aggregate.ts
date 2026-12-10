@@ -80,7 +80,7 @@ const signedAmount = (i: PlanItem): number => (i.kind === "expense" ? -Math.abs(
 export function occurrences(plan: Plan, from: string, to: string): Occurrence[] {
   const out: Occurrence[] = [];
   for (const item of plan.items) {
-    const base = { title: item.title, amount: signedAmount(item), kind: item.kind, face: Math.abs(item.amount), layer: item.layer ?? null, inCard: item.in_card === true };
+    const base = { title: item.title, amount: signedAmount(item), kind: item.kind, face: Math.abs(item.amount), layer: item.layer ?? null, inCard: item.in_card === true || !!item.parent?.trim() };
     if (item.repeat !== "monthly") {
       if (item.date >= from && item.date < to) out.push({ ...base, date: item.date, repeat: false });
       continue;

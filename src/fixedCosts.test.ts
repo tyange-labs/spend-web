@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/api/types";
-import { fixedLabelNames, nextCycleFixedCosts } from "@/lib/fixedCosts";
+import { fixedLabelNames, periodFixedCosts } from "@/lib/fixedCosts";
 
 // 금액은 모두 테스트용 가짜 값이다.
 const plan: Plan = {
@@ -15,23 +15,26 @@ const plan: Plan = {
   ],
 };
 
-describe("다음 주기 고정비용", () => {
-  it("오늘이 주기 마지막 날이면 바로 다음 주기를 본다", () => {
-    const r = nextCycleFixedCosts(plan, new Date("2026-12-09T12:00:00+09:00"));
+describe("주기 고정비용", () => {
+  it("계획의 기간을 기준으로 센다. 원리금·카드대금·수입은 빼고 한 번뿐인 일정은 그 기간에 있을 때만 센다", () => {
+    const p: Plan = { ...plan, period_start: "2026-12-10", period_end: "2027-01-09" };
+    const r = periodFixedCosts(p, new Date("2026-12-20T12:00:00+09:00"));
     expect(r.period.start).toBe("2026-12-10");
     expect(r.items).toEqual([{ title: "보험료", amount: 60_000 }, { title: "이번 주기만", amount: 9_000 }]);
     expect(r.total).toBe(69_000);
     // 상세는 결제일 순
     expect(r.rows).toEqual([{ date: "2026-12-20", title: "이번 주기만", amount: 9_000 }, { date: "2026-12-21", title: "보험료", amount: 60_000 }]);
+    // 다음 기간으로 옮기면 그 기간의 것
+    const next = periodFixedCosts({ ...plan, period_start: "2027-01-10", period_end: "2027-02-09" }, new Date("2027-01-12T12:00:00+09:00"));
+    expect(next.items.map((i) => i.title)).toEqual(["보험료", "한 번만"]);
+    expect(next.total).toBe(67_000);
   });
-  it("주기 중간이면 그 다음 주기(다음 달)를 본다. 원리금·카드대금·수입은 빼고 한 번뿐인 일정은 그 주기에 있을 때만 센다", () => {
-    const r = nextCycleFixedCosts(plan, new Date("2026-12-20T12:00:00+09:00"));
-    expect(r.period.start).toBe("2027-01-10");
-    expect(r.items.map((i) => i.title)).toEqual(["보험료", "한 번만"]);
-    expect(r.total).toBe(67_000);
+  it("기간이 없으면 월급일 기준으로 오늘이 속한 주기", () => {
+    const r = periodFixedCosts(plan, new Date("2026-12-20T12:00:00+09:00"));
+    expect(r.period.start).toBe("2026-12-10");
   });
   it("계획이 없으면 0", () => {
-    expect(nextCycleFixedCosts(null, new Date("2026-12-09T12:00:00+09:00")).total).toBe(0);
+    expect(periodFixedCosts(null, new Date("2026-12-09T12:00:00+09:00")).total).toBe(0);
   });
 });
 

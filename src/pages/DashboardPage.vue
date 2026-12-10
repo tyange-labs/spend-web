@@ -7,6 +7,7 @@ import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
 import { CALENDAR_PERMS } from "@/lib/calendar";
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import NoticeBanners from "@/components/dashboard/NoticeBanners.vue";
+import TodayCard from "@/components/dashboard/TodayCard.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AppHeader from "@/components/AppHeader.vue";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,8 @@ const lowSub = computed(() => {
           </Reveal>
 
           <NoticeBanners />
+
+          <Reveal v-if="!d.error.value && (perms.can('checklist:read') || perms.canAny(CALENDAR_PERMS))" :index="1"><TodayCard :plan="d.plan.value" /></Reveal>
 
           <div v-if="d.error.value" class="border-destructive/40 bg-destructive/5 text-destructive rounded-lg border p-4 text-sm">
             불러오지 못했어요: {{ d.error.value }}

@@ -40,6 +40,8 @@ export interface PlanItem {
   layer?: "income" | "loan" | "fixed" | "card" | null;
   /** 이미 카드대금 안에 들어 있는 항목(예: 카드 할부). 고정비용 합에는 더하지만 캘린더에서는 숨긴다. */
   in_card?: boolean | null;
+  /** 이 항목이 포함돼 있는 카드대금(부모)의 이름. 있으면 자식 항목이다(캘린더에서 숨기고 예산 화면은 부모 아래에 묶는다). */
+  parent?: string | null;
 }
 
 export interface CheckApproval {
