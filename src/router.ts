@@ -24,9 +24,9 @@ export const router = createRouter({
     { path: "/analysis", name: "analysis", component: () => import("@/pages/AnalysisPage.vue"), meta: { requires: ["analysis:read"] } },
     { path: "/reports", name: "reports", component: () => import("@/pages/ReportsPage.vue"), meta: { requires: ["reports:read"] } },
     { path: "/reports/:id", name: "report", component: () => import("@/pages/ReportDetailPage.vue"), meta: { requires: ["reports:read"] } },
-    { path: "/budgets", name: "budgets", component: () => import("@/pages/BudgetsPage.vue"), meta: { requires: ["budgets:read", "budgets:write"] } },
+    { path: "/budgets", name: "budgets", component: () => import("@/pages/BudgetsPage.vue"), meta: { requires: ["budgets:read", "budgets:write", "plan:write"] } },
     { path: "/settings", name: "settings", component: () => import("@/pages/SettingsPage.vue"), meta: { requires: ["history:read", "plan:write"] } },
-    { path: "/plan", name: "plan", component: () => import("@/pages/PlanPage.vue"), meta: { requires: ["plan:write"] } },
+    { path: "/plan", redirect: "/budgets" }, // 돈 계획은 예산 화면으로 합쳤다(예전 주소는 그대로 열린다)
     { path: "/no-access", name: "no-access", component: () => import("@/pages/NoAccessPage.vue") },
     { path: "/login", name: "login", component: () => import("@/pages/LoginPage.vue"), meta: { public: true } },
   ],

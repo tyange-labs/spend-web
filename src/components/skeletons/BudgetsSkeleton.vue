@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 // 고정비용 블록은 그 권한이 있을 때만 실제 화면에 있다.
-withDefaults(defineProps<{ withFixed?: boolean; rows?: number }>(), { withFixed: true, rows: 6 });
+withDefaults(defineProps<{ withFixed?: boolean; withPlan?: boolean; rows?: number }>(), { withFixed: true, withPlan: true, rows: 6 });
 </script>
 
 <template>
-  <!-- 실제 예산 화면과 같은 배치: 합계 카드(필요 예상 예산·고정비용·총액), 버튼 두 개, 카테고리 줄(이름·월평균·추천·입력칸). 겉모양은 그대로 두고 안쪽만 뼈대로. -->
+  <!-- 실제 예산 화면과 같은 배치: 합계 카드(필요 예상 예산·고정비용·총액), 추천 버튼, 카테고리 줄(이름·월평균·추천·입력칸), 기본 금액·일정 카드. 겉모양은 그대로 두고 안쪽만 뼈대로. -->
   <div class="space-y-4" role="status" aria-label="불러오는 중">
     <Card class="shadow-xs">
       <CardContent class="space-y-1 p-4">
@@ -21,7 +21,7 @@ withDefaults(defineProps<{ withFixed?: boolean; rows?: number }>(), { withFixed:
       </CardContent>
     </Card>
 
-    <div class="flex gap-2"><i class="tl-skeleton h-8 w-36 rounded-md" /><i class="tl-skeleton h-8 w-14 rounded-md" /></div>
+    <div class="flex gap-2"><i class="tl-skeleton h-8 w-36 rounded-md" /></div>
 
     <Card class="shadow-xs">
       <CardContent class="divide-y p-0">
@@ -33,5 +33,18 @@ withDefaults(defineProps<{ withFixed?: boolean; rows?: number }>(), { withFixed:
         </div>
       </CardContent>
     </Card>
+
+    <template v-if="withPlan">
+      <Card class="shadow-xs">
+        <CardHeader><i class="tl-skeleton h-4 w-20" /></CardHeader>
+        <CardContent class="grid gap-4 sm:grid-cols-2">
+          <div v-for="n in 4" :key="n" class="space-y-2"><i class="tl-skeleton h-4 w-24" /><i class="tl-skeleton h-9 w-full" /></div>
+        </CardContent>
+      </Card>
+      <Card class="shadow-xs">
+        <CardHeader><i class="tl-skeleton h-4 w-16" /></CardHeader>
+        <CardContent class="space-y-3"><i class="tl-skeleton h-24 w-full rounded-lg" /><i class="tl-skeleton h-8 w-32" /></CardContent>
+      </Card>
+    </template>
   </div>
 </template>

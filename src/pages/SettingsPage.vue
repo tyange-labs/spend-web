@@ -35,12 +35,11 @@ onMounted(async () => {
     <AppHeader title="설정" />
 
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <button v-if="perms.can('plan:write')" type="button" class="w-full text-left" @click="router.push({ name: 'plan' })">
+      <button v-if="perms.can('plan:write')" type="button" class="w-full text-left" @click="router.push({ name: 'budgets' })">
         <Card class="hover:bg-muted/40 shadow-xs transition-colors">
           <CardContent class="flex items-center justify-between gap-3">
             <div>
-              <div class="text-sm font-semibold">돈 계획</div>
-              <div class="text-muted-foreground text-xs">기간, 지금 남은 돈, 목표 잔액, 수입/지출을 정해요.</div>
+              <div class="text-sm font-semibold">예산</div>
             </div>
             <ChevronRight class="text-muted-foreground size-4 shrink-0" />
           </CardContent>
