@@ -63,7 +63,8 @@ const periodEnd = computed({ get: () => ed.plan.value.period_end ?? "", set: (v:
 const spentSince = ref(0);
 const remainingBudget = computed(() => Math.max(0, totals.value.needed - spentSince.value));
 const parts = computed(() => ed.previewParts.value);
-const projected = computed(() => (parts.value ? parts.value.end - remainingBudget.value : null));
+// 센 시각 이후 이미 쓴 돈(오늘까지의 지출)은 잔액에서 빠지고, 앞으로 쓸 변동 예산도 빠진다.
+const projected = computed(() => (parts.value ? parts.value.end - spentSince.value - remainingBudget.value : null));
 const projectedGap = computed(() => (projected.value === null ? null : targetGap(projected.value, Number(ed.plan.value.allowance_target) || 0)));
 const breakdownOpen = ref(false);
 const budgetDirty = computed(() => budgetChanges(rows.value, inputs.value).changes.length > 0);
@@ -194,8 +195,12 @@ async function save() {
             </Card>
 
             <!-- ③ 카테고리 예산 -->
-            <div v-if="canWrite" class="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
+            <div v-if="canWrite || canPlan" class="flex flex-wrap items-center gap-2">
+              <Button v-if="canWrite" variant="outline" size="sm" @click="fill">추천 금액으로 채우기</Button>
+              <div class="ml-auto flex items-center gap-3">
+                <span v-if="canPlan && ed.problem.value" class="text-destructive max-w-60 text-xs">{{ ed.problem.value }}</span>
+                <Button size="sm" :disabled="saving || (canPlan && !!ed.problem.value) || !hasChanges" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
+              </div>
             </div>
             <Card class="shadow-xs">
               <CardContent class="divide-y p-0">
@@ -249,22 +254,19 @@ async function save() {
             </div>
           </template>
 
-          <div v-if="canWrite || canPlan" class="bg-muted space-y-3 rounded-lg p-4">
+          <div v-if="canPlan" class="bg-muted space-y-3 rounded-lg p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button v-if="canPlan" type="button" class="touch-manipulation text-left" :aria-expanded="breakdownOpen" @click="breakdownOpen = !breakdownOpen">
                 <span class="text-muted-foreground flex items-center gap-1 text-sm">기간 끝 예상 잔액<ChevronDown :class="cn('size-4 transition-transform', breakdownOpen && 'rotate-180')" /></span>
                 <span class="tabular block text-lg font-semibold">{{ projected === null ? "—" : won(projected) }}</span>
                 <span v-if="projectedGap" :class="['block text-xs', projectedGap.reached ? 'text-success' : 'text-destructive']">{{ projectedGap.reached ? `목표보다 ${won(projectedGap.diff)} 많아요` : `목표까지 ${won(-projectedGap.diff)} 부족해요` }}</span>
               </button>
-              <div class="ml-auto flex items-center gap-3">
-                <span v-if="canPlan && ed.problem.value" class="text-destructive max-w-60 text-xs">{{ ed.problem.value }}</span>
-                <Button :disabled="saving || (canPlan && !!ed.problem.value) || !hasChanges" @click="save">{{ saving ? "저장 중…" : "저장" }}</Button>
-              </div>
             </div>
             <div v-if="canPlan" class="tl-fold" :data-open="breakdownOpen">
               <div class="tl-fold__inner">
                 <ul v-if="parts" class="tabular divide-y border-t text-sm">
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">지금 남은 돈</span><span>{{ won(parts.kept) }}</span></li>
+                  <li v-if="spentSince > 0" class="flex justify-between py-2"><span class="text-muted-foreground">오늘까지의 지출</span><span>−{{ won(spentSince) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 수입</span><span>+{{ won(parts.income) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">예정 지출(카드대금·직접 출금)</span><span>−{{ won(parts.outflow) }}</span></li>
                   <li class="flex justify-between py-2"><span class="text-muted-foreground">남은 예산(예비비 포함)</span><span>−{{ won(remainingBudget) }}</span></li>
