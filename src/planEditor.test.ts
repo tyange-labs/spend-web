@@ -37,3 +37,20 @@ describe("usePlanEditor", () => {
     expect(ed.dirty.value).toBe(true);
   });
 });
+
+describe("usePlanEditor previewParts", () => {
+  it("센 금액 + 센 날 이후 예정 수입 − 예정 지출로 구성되고 알림 항목은 빠진다", () => {
+    const ed = usePlanEditor();
+    ed.apply({
+      cycle_start_day: 10, allowance_target: 0, kept: 500_000, holding: 0, period_start: "2026-12-10", period_end: "2027-01-09", balance_at: "2026-12-10T08:00:00+09:00",
+      items: [
+        { date: "2026-12-10", title: "센 날 수입", amount: 999, kind: "income" },
+        { date: "2026-12-15", title: "A카드 대금", amount: -300_000, kind: "expense", repeat: "monthly" },
+        { date: "2026-12-20", title: "보험료", amount: -60_000, kind: "expense" },
+        { date: "2026-12-22", title: "수입", amount: 100_000, kind: "income" },
+        { date: "2026-12-25", title: "알림", amount: 50_000, kind: "info" },
+      ],
+    });
+    expect(ed.previewParts.value).toEqual({ kept: 500_000, income: 100_000, outflow: 360_000, end: 240_000 });
+  });
+});
