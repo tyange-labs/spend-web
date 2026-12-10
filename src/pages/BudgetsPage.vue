@@ -140,6 +140,11 @@ const onVisible = () => { if (document.visibilityState === "visible" && !saving.
 onMounted(() => document.addEventListener("visibilitychange", onVisible));
 onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible));
 // 줄마다 이번 주기에 쓴 돈과 남은 한도(카테고리: max(0, 한도 − 쓴 돈), 재량: max(0, 한 숫자 − 쓴 재량)).
+// 한도 칸은 평소엔 글자로만 보이고, 줄을 누르면 고칠 수 있게 열린다.
+const openRows = ref<Set<string>>(new Set());
+const isOpen = (key: string) => openRows.value.has(key);
+const toggleRow = (key: string) => { const n = new Set(openRows.value); if (n.has(key)) n.delete(key); else n.add(key); openRows.value = n; };
+const limitText = (key: string) => { const v = parseLimit(inputs.value[key] ?? ""); return v === undefined ? "확인 필요" : v === null ? "없음" : won(v); };
 const usedOf = (category: string) => spentCat.value[category] ?? 0;
 const leftOf = (category: string) => { const l = parseLimit(inputs.value[category] ?? ""); return l ? Math.max(0, l - usedOf(category)) : null; };
 const flexUsed = computed(() => flexSpent(spentCat.value, essential.value));
@@ -247,25 +252,25 @@ async function save() {
             <section>
               <div class="text-muted-foreground pb-1 text-xs font-medium">필수</div>
               <div v-for="i in essentialItems" :key="i.category" class="py-2">
-                <div class="flex items-baseline justify-between gap-3">
-                  <span class="font-medium">{{ i.category }}</span>
-                  <span class="tabular text-sm font-semibold" :data-testid="`left-${i.category}`">남은 {{ leftOf(i.category) === null ? "—" : won(leftOf(i.category)!) }}</span>
-                </div>
-                <div class="text-muted-foreground tabular text-xs">
-                  쓴 {{ won(usedOf(i.category)) }} · 월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}
-                </div>
-                <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="mt-1" />
+                <button type="button" class="block w-full touch-manipulation text-left" :data-testid="`row-${i.category}`" :aria-expanded="isOpen(i.category)" @click="toggleRow(i.category)">
+                  <span class="flex items-baseline justify-between gap-3">
+                    <span class="font-medium">{{ i.category }}</span>
+                    <span class="tabular text-sm font-semibold" :data-testid="`left-${i.category}`">남은 {{ leftOf(i.category) === null ? "—" : won(leftOf(i.category)!) }}</span>
+                  </span>
+                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(i.category) }} · 쓴 {{ won(usedOf(i.category)) }} · 월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}</span>
+                </button>
+                <LimitInput v-if="isOpen(i.category)" v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="mt-1" />
               </div>
               <div class="text-muted-foreground pt-5 pb-1 text-xs font-medium">재량</div>
               <div class="py-2">
-                <div class="flex items-baseline justify-between gap-3">
-                  <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
-                  <span class="tabular text-sm font-semibold" data-testid="left-재량">남은 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
-                </div>
-                <div class="text-muted-foreground tabular text-xs">
-                  쓴 {{ won(flexUsed) }} · 월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}
-                </div>
-                <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="mt-1" />
+                <button type="button" class="block w-full touch-manipulation text-left" data-testid="row-재량" :aria-expanded="isOpen(FLEX_KEY)" @click="toggleRow(FLEX_KEY)">
+                  <span class="flex items-baseline justify-between gap-3">
+                    <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
+                    <span class="tabular text-sm font-semibold" data-testid="left-재량">남은 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
+                  </span>
+                  <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(FLEX_KEY) }} · 쓴 {{ won(flexUsed) }} · 월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</span>
+                </button>
+                <LimitInput v-if="isOpen(FLEX_KEY)" v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="mt-1" />
               </div>
             </section>
           </template>
