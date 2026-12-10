@@ -190,7 +190,7 @@ async function save() {
             <Card class="shadow-xs">
               <CardContent class="space-y-1 p-4">
                 <div class="text-muted-foreground text-xs">필요 예상 예산</div>
-                <div class="tabular text-2xl font-semibold tracking-tight">{{ won(totals.needed) }}</div>
+                <div class="tabular text-2xl font-semibold tracking-tight" data-testid="needed-total">{{ won(totals.needed) }}</div>
               </CardContent>
             </Card>
 
@@ -234,7 +234,7 @@ async function save() {
                   <CardContent class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
                       <div class="text-sm font-semibold">고정비용</div>
-                      <div class="tabular text-muted-foreground text-xs">{{ fixedCount }}건 · {{ won(fixed.total) }}</div>
+                      <div class="tabular text-muted-foreground text-xs" data-testid="fixed-total">{{ fixedCount }}건 · {{ won(fixed.total) }}</div>
                     </div>
                     <ChevronRight class="text-muted-foreground size-4 shrink-0" />
                   </CardContent>
@@ -258,7 +258,7 @@ async function save() {
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button v-if="canPlan" type="button" class="touch-manipulation text-left" :aria-expanded="breakdownOpen" @click="breakdownOpen = !breakdownOpen">
                 <span class="text-muted-foreground flex items-center gap-1 text-sm">기간 끝 예상 잔액<ChevronDown :class="cn('size-4 transition-transform', breakdownOpen && 'rotate-180')" /></span>
-                <span class="tabular block text-lg font-semibold">{{ projected === null ? "—" : won(projected) }}</span>
+                <span class="tabular block text-lg font-semibold" data-testid="projected-balance">{{ projected === null ? "—" : won(projected) }}</span>
                 <span v-if="projectedGap" :class="['block text-xs', projectedGap.reached ? 'text-success' : 'text-destructive']">{{ projectedGap.reached ? `목표보다 ${won(projectedGap.diff)} 많아요` : `목표까지 ${won(-projectedGap.diff)} 부족해요` }}</span>
               </button>
             </div>
