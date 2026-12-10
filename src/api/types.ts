@@ -146,6 +146,24 @@ export interface Recommendations {
   /** 추천 예비비(카테고리 추천 합의 10%) */
   reserve_suggested: number;
   reserve_current: number | null;
+  /** 필수(보호) 카테고리 이름들. 그 밖은 재량(한 숫자). 서버가 아직 모르면 없다 → 기본값을 쓴다. */
+  essential?: string[];
+  /** 재량 한 숫자(월 예산) */
+  flex_current?: number | null;
+}
+
+/** 지금 쓸 수 있는 돈 = min(안전 잔액 − 필수 남은 한도, 재량 남은 한도). 서버 `GET /spend/spendable`. */
+export interface Spendable {
+  flex_budget: number | null;
+  flex_spent: number;
+  flex_left: number | null;
+  essential_left: number;
+  safe: number;
+  cash_free: number;
+  spendable: number;
+  days_left: number;
+  /** 하루 재량 한도 */
+  per_day: number;
 }
 
 export interface Notices {
