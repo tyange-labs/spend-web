@@ -160,7 +160,7 @@
 
     "@tanstack/vue-virtual": ["@tanstack/vue-virtual@3.13.58", "", { "dependencies": { "@tanstack/virtual-core": "3.19.17" }, "peerDependencies": { "vue": "^2.7.0 || ^3.0.0" } }, "sha512-/dsSFmFXcNHI3+USmErugl8Ne/XrrqbGiq2aaJKercdKq+0XYiNTEhXoHeHNjKaS9lYUAR0V72upf/ZUQQ2Xyw=="],
 
-    "@tyange-labs/design-system": ["@tyange-labs/design-system@github:tyange-labs/design-system#c311be8", {}, "tyange-labs-design-system-c311be8", "sha512-mioAnL1PKO/katiT4Drpj/zt0+O4M7Hrb0JQ9ldlxj6Hww/PHXv4b5q2P4jxD9s3rJ4OWiEM/CHRt1W3Wkddeg=="],
+    "@tyange-labs/design-system": ["@tyange-labs/design-system@github:tyange-labs/design-system#185a851", {}, "tyange-labs-design-system-185a851", "sha512-fMw1HbppHVc55ypR/BoA1mU/kClhnScngvWq3BMxNViaPuGJWYYjec4hDtqcjKzeybDpEynTPi84fBncXgKaUg=="],
 
     "@types/chai": ["@types/chai@5.2.3", "", { "dependencies": { "@types/deep-eql": "*", "assertion-error": "^2.0.1" } }, "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA=="],
 

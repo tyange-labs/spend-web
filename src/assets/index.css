@@ -132,18 +132,3 @@ input[type="date"]::-webkit-date-and-time-value {
   --cal-fixed: #fbbf24;
   --cal-card: #38bdf8;
 }
-
-/* design-system .tl-fold 보정: 닫힐 때 overflow:hidden이 애니메이션이 끝난 뒤에야 걸려서(지연 전환) 줄어드는 동안 안쪽 글자가
-   상자 밖으로 남아 잔상처럼 보였다. 닫히는 쪽은 overflow를 곧바로 hidden으로, visibility만 끝난 뒤에 숨긴다. */
-@layer components {
-  .tl-fold > .tl-fold__inner {
-    transition:
-      visibility 0s linear var(--tl-spring-sheet-duration),
-      overflow 0s allow-discrete;
-  }
-  .tl-fold[data-open="true"] > .tl-fold__inner {
-    transition:
-      visibility 0s linear 0s,
-      overflow 0s linear var(--tl-spring-sheet-duration) allow-discrete;
-  }
-}
