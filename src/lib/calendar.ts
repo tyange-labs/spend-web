@@ -61,7 +61,7 @@ export function gridRange(month: string): { from: string; to: string } {
   return { from: w[0]![0]!, to: fmtDay(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)) };
 }
 
-/** 그 범위의 캘린더 항목: 날짜별 지출 합(일 1건) + 일정(반복 펼침). 오늘 이후의 일정만 '예정'. */
+/** 그 범위의 캘린더 항목: 날짜별 지출 합(일 1건) + 일정(반복 펼침). 오늘보다 뒤의 일정만 '예정'(오늘 것은 이미 일어난 것으로 본다). */
 export function calendarEntries(plan: Plan | null, spends: Spend[], from: string, to: string, today: string): CalEntry[] {
   const out: CalEntry[] = [];
   const byDay = new Map<string, { sum: number; n: number }>();
@@ -79,7 +79,7 @@ export function calendarEntries(plan: Plan | null, spends: Spend[], from: string
     for (const o of occurrences(plan, from, to)) {
       // 카드대금 안에 이미 들어 있는 항목(카드 할부 등)은 캘린더에서 숨긴다 — 카드대금과 겹쳐 두 번 보이고 층 합계가 이중으로 잡힌다.
       if (o.inCard) continue;
-      out.push({ date: o.date, layer: layerOfItem(o), title: o.title, amount: o.face, planned: o.date >= today });
+      out.push({ date: o.date, layer: layerOfItem(o), title: o.title, amount: o.face, planned: o.date > today });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.layer.localeCompare(b.layer));
