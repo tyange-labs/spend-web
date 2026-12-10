@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "spend-web",
+      "name": "tyange-money",
       "dependencies": {
         "@lucide/vue": "^1.88.0",
         "@tailwindcss/vite": "^4.3.5",

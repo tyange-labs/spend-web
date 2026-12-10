@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: spend-web-${{ github.ref }}
+  group: tyange-money-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
