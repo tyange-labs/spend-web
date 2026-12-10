@@ -2,7 +2,7 @@
 import LimitInput from "@/components/budget/LimitInput.vue";
 import { itemKey } from "@/lib/plan";
 import { ChevronDown, ChevronRight, Plus } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { getRecommendation, getSpends, putFlex, putLimits } from "@/api/spend";
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { targetGap } from "@/lib/aggregate";
-import { budgetChanges, budgetTotals, ESSENTIAL_DEFAULT, essentialLeft, FLEX_KEY, flexLeft, isEssential, parseLimit, projectedEndBalance, spentByCategory } from "@/lib/budget";
+import { budgetChanges, budgetTotals, ESSENTIAL_DEFAULT, essentialLeft, FLEX_KEY, flexLeft, flexSpent, isEssential, parseLimit, projectedEndBalance, spentByCategory } from "@/lib/budget";
 import { periodFixedCosts } from "@/lib/fixedCosts";
 import { periodOf } from "@/lib/cycle";
 import { won } from "@/lib/format";
@@ -135,6 +135,15 @@ async function load() {
   }
 }
 onMounted(load);
+// 폰에서 탭을 열어 둔 채 돌아오면 그 사이 생긴 결제가 반영되도록 다시 받는다(고치던 중이면 건드리지 않는다).
+const onVisible = () => { if (document.visibilityState === "visible" && !saving.value && !hasChanges.value) void load(); };
+onMounted(() => document.addEventListener("visibilitychange", onVisible));
+onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible));
+// 줄마다 이번 주기에 쓴 돈과 남은 한도(카테고리: max(0, 한도 − 쓴 돈), 재량: max(0, 한 숫자 − 쓴 재량)).
+const usedOf = (category: string) => spentCat.value[category] ?? 0;
+const leftOf = (category: string) => { const l = parseLimit(inputs.value[category] ?? ""); return l ? Math.max(0, l - usedOf(category)) : null; };
+const flexUsed = computed(() => flexSpent(spentCat.value, essential.value));
+const flexLeftShown = computed(() => (flexValue.value ? flexLeftValue.value : null));
 
 const fill = () => {
   const next = { ...inputs.value };
@@ -240,7 +249,10 @@ async function save() {
               <div v-for="i in essentialItems" :key="i.category" class="py-2">
                 <div class="flex items-baseline justify-between gap-3">
                   <span class="font-medium">{{ i.category }}</span>
-                  <span class="text-muted-foreground tabular text-xs">월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}</span>
+                  <span class="tabular text-sm font-semibold" :data-testid="`left-${i.category}`">남은 {{ leftOf(i.category) === null ? "—" : won(leftOf(i.category)!) }}</span>
+                </div>
+                <div class="text-muted-foreground tabular text-xs">
+                  쓴 {{ won(usedOf(i.category)) }} · 월평균 {{ i.average_monthly > 0 ? won(i.average_monthly) : "—" }} · 추천 {{ i.suggested > 0 ? won(i.suggested) : "—" }}
                 </div>
                 <LimitInput v-model="inputs[i.category]" :label="i.category" :disabled="!canWrite" class="mt-1" />
               </div>
@@ -248,7 +260,10 @@ async function save() {
               <div class="py-2">
                 <div class="flex items-baseline justify-between gap-3">
                   <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
-                  <span class="text-muted-foreground tabular text-xs">월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}</span>
+                  <span class="tabular text-sm font-semibold" data-testid="left-재량">남은 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
+                </div>
+                <div class="text-muted-foreground tabular text-xs">
+                  쓴 {{ won(flexUsed) }} · 월평균 {{ flexRow.average > 0 ? won(flexRow.average) : "—" }} · 추천 {{ flexRow.suggested > 0 ? won(flexRow.suggested) : "—" }}
                 </div>
                 <LimitInput v-model="inputs[FLEX_KEY]" label="재량" :disabled="!canWrite" class="mt-1" />
               </div>

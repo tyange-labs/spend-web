@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { CreditCard, PiggyBank, Target, Wallet } from "@lucide/vue";
-import { computed, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import SpendCalendar from "@/components/calendar/SpendCalendar.vue";
 import { CALENDAR_PERMS } from "@/lib/calendar";
@@ -23,6 +23,10 @@ const perms = usePermissions();
 const router = useRouter();
 
 onMounted(d.load);
+// 탭을 열어 둔 채 돌아오면 그 사이 생긴 결제를 다시 받는다.
+const onVisible = () => { if (document.visibilityState === "visible") void d.load(); };
+onMounted(() => document.addEventListener("visibilitychange", onVisible));
+onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible));
 // 첫 화면에 필요한 것이 모두 오면(또는 에러가 나면) 참이 되고 그대로 유지된다. 그 전에는 화면 전체를 뼈대 하나로 덮는다.
 const booted = useBooted(() => !d.loading.value || !!d.error.value);
 
