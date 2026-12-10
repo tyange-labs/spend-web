@@ -14,7 +14,7 @@ describe("budget", () => {
     expect(parseLimit("145,000")).toBe(145_000);
     expect(parseLimit(" 35000원 ")).toBe(35_000);
     expect(parseLimit("")).toBeNull();
-    expect(parseLimit("0")).toBeUndefined();
+    expect(parseLimit("0")).toBeNull(); // 0은 "한도 없음"과 같다
     expect(parseLimit("abc")).toBeUndefined();
     expect(parseLimit("-5")).toBeUndefined();
   });
@@ -65,5 +65,14 @@ describe("projectedEndBalance (기간 끝 예상 잔액)", () => {
     const kept = 500_000, outflow = 67_577, needed = 435_000, spent = 6_200;
     const nowBalance = kept - spent;
     expect(projectedEndBalance(kept - outflow, needed, spent)).toBe(nowBalance - outflow - (needed - spent));
+  });
+});
+
+describe("budgetChanges: 잘못된 칸", () => {
+  const rec = (category: string, current: number | null): RecommendationItem => ({ category, average_monthly: 0, suggested: 0, current_limit: current });
+  it("잘못된 칸(숫자가 아님)이 있으면 그 이름을 알려 주고 변경은 비운다 — 화면은 이걸 '바뀜'으로 보고 저장을 켠다", () => {
+    const b = budgetChanges([rec("가", 1000), rec("나", 2000)], { 가: "1500", 나: "abc" });
+    expect(b.invalid).toBe("나");
+    expect(b.changes).toEqual([]);
   });
 });

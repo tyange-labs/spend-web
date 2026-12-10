@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import { getPlan, putPlan } from "@/api/spend";
 import type { Plan, PlanItem } from "@/api/types";
@@ -25,10 +25,32 @@ export function usePlanEditor() {
   const loadedAt = ref<Date | null>(null);
   const saving = ref(false);
   const loaded = ref(false);
+  // 센 날(오늘)의 수입은 이미 "지금 남은 돈"에 들어 있다. 그 금액을 고치면 남은 돈도 같은 만큼 따라가고(syncedDelta),
+  // 사용자가 남은 돈 칸을 직접 고친 것과는 구분해 기준 시각(balance_at)을 지키며 "센 뒤 쓴 돈"이 사라지지 않게 한다.
+  const syncedDelta = ref(0);
+  const keptTyped = computed(() => loadedKept.value !== null && plan.value.kept !== loadedKept.value + syncedDelta.value);
+  let prevAmounts = new Map<PlanItem, number>();
+  const anchorDay = () => (plan.value.balance_at ?? nowKst()).slice(0, 10);
+  const noteAmounts = () => { prevAmounts = new Map(plan.value.items.map((i) => [i, i.amount])); };
+  watch(() => plan.value.items.map((i) => [i, i.amount] as const), (cur) => {
+    if (!loaded.value) return;
+    const day = anchorDay();
+    for (const [item, amount] of cur) {
+      const before = prevAmounts.get(item) ?? 0;
+      if (before !== amount && item.kind === "income" && item.date === day) {
+        const delta = (Number(amount) || 0) - before;
+        plan.value.kept = Math.max(0, plan.value.kept + delta);
+        syncedDelta.value += delta;
+      }
+    }
+    noteAmounts();
+  });
 
   function apply(saved: Plan | null) {
     plan.value = saved ? { ...saved, items: saved.items.map((i) => ({ ...i, repeat: i.repeat ?? null, amount: shown(i.amount) })), next_kept_note: saved.next_kept_note ?? "" } : emptyPlan();
     loadedKept.value = plan.value.kept;
+    syncedDelta.value = 0;
+    noteAmounts();
     targetOn.value = (Number(plan.value.allowance_target) || 0) > 0;
     if (!plan.value.period_start || !plan.value.period_end) {
       const r = defaultRange(new Date(), plan.value.cycle_start_day);
@@ -61,7 +83,7 @@ export function usePlanEditor() {
     if (!dirty.value) return true;
     // 금액을 새로 입력했거나 처음이면 "지금 센 금액"으로 기준 시각을 갱신한다. 일정만 고친 때는 기준을 그대로 둔다.
     const next = normalizePlan(plan.value);
-    if (!next.balance_at || next.kept !== loadedKept.value) next.balance_at = nowKst();
+    if (!next.balance_at || keptTyped.value) next.balance_at = nowKst();
     const saved = await putPlan(next);
     apply(saved);
     return true;
@@ -69,7 +91,7 @@ export function usePlanEditor() {
 
   const asOf = computed(() => {
     const at = plan.value.balance_at;
-    if (!at || plan.value.kept !== loadedKept.value) return "";
+    if (!at || keptTyped.value) return "";
     const [d, t] = at.split("T");
     const [, m, day] = (d ?? "").split("-");
     return `${Number(m)}/${Number(day)} ${(t ?? "").slice(0, 5)} 기준`;
@@ -91,7 +113,7 @@ export function usePlanEditor() {
   const preview = computed(() => {
     if (problem.value) return null;
     const n = normalizePlan(plan.value);
-    if (!n.balance_at || n.kept !== loadedKept.value) n.balance_at = nowKst();
+    if (!n.balance_at || keptTyped.value) n.balance_at = nowKst();
     const s = balanceSeries(n, [], customPeriod(n.period_start!, n.period_end!), todayYmd());
     return s.length ? s[s.length - 1]!.balance : null;
   });

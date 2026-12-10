@@ -39,7 +39,7 @@ export function mockPlan(now: Date): Plan {
   const t = kstDate(now);
   const day = (ahead: number) => new Date(Date.UTC(t.y, t.m - 1, t.d + ahead)).toISOString().slice(0, 10);
   return {
-    cycle_start_day: 10, allowance_target: 400000, kept: 1_000_000, holding: 0,
+    cycle_start_day: 10, allowance_target: 400000, kept: 1_000_000, holding: 0, balance_at: `${day(0)}T00:00:00+09:00`,
     items: [
       { date: day(3), title: "월급", amount: 1_200_000, kind: "income", repeat: "monthly" },
       { date: day(8), title: "카드 결제", amount: -820_000, kind: "expense" },
