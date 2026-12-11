@@ -268,7 +268,7 @@ async function save() {
               <div class="py-2">
                 <button type="button" class="block w-full touch-manipulation text-left" data-testid="row-재량" :aria-expanded="isOpen(FLEX_KEY)" @click="toggleRow(FLEX_KEY)">
                   <span class="flex items-baseline justify-between gap-3">
-                    <span class="font-medium">재량<span v-if="flexRow.names" class="text-muted-foreground ml-2 text-xs font-normal">{{ flexRow.names }}</span></span>
+                    <span class="min-w-0 truncate font-medium">{{ flexRow.names || "재량" }}</span>
                     <span class="tabular text-sm font-semibold" data-testid="left-재량">잔여 {{ flexLeftShown === null ? "—" : won(flexLeftShown) }}</span>
                   </span>
                   <span class="text-muted-foreground tabular block text-xs">한도 {{ limitText(FLEX_KEY) }} · 지출 {{ won(flexUsed) }}</span>
