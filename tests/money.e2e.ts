@@ -25,7 +25,11 @@ test("메인: 오늘 지출 카드에 남은 잔액 줄이 있다", async ({ app
   await app.open("/");
   await expect(screen.getByTestId("kpi-today")).toContainText("오늘 지출");
   await expect(screen.getByTestId("kpi-today")).toContainText("남은 잔액");
-  await expect(screen.getByTestId("kpi-today")).toContainText("1,000,000원");
+  // 목 지출은 날짜마다 달라서(오늘 0~3건) 금액을 고정하지 않고 관계로 확인한다: 남은 잔액 = 센 금액(1,000,000) − 오늘 지출.
+  const text = (await screen.getByTestId("kpi-today").textContent()) ?? "";
+  const today = money(text.slice(text.indexOf("오늘 지출"), text.indexOf("남은 잔액")));
+  const left = money(text.slice(text.indexOf("남은 잔액")));
+  expect(left).toBe(1_000_000 - today);
 });
 
 // 화면의 숫자끼리 맞는지(불변식): 기간 끝 예상 잔액 = 펼친 내역의 줄을 부호대로 더한 값.
