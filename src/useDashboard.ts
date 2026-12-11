@@ -26,16 +26,15 @@ export function useDashboard(clock: () => Date = () => new Date()) {
     loading.value = true;
     error.value = null;
     try {
-      // 계획은 주기 길이를 정하므로 먼저 받는다.
+      const perms = usePermissions();
+      // 계획은 주기 길이를 정하므로 먼저 받되, 쓸 수 있는 돈(계획과 무관한 요청)은 같이 보낸다 — 순서대로 기다리면 왕복이 하나 더 든다.
+      const spendableReq = perms.can("kpi:read") ? getSpendable().catch(() => null) : Promise.resolve(null);
       plan.value = await getPlan().catch(() => null);
       // 결제 데이터 권한이 하나도 없는 키(캘린더 원리금만 등)는 결제를 받지 않는다.
-      const perms = usePermissions();
       const canSpends = ["kpi:read", "analysis:read", "payments:read", "calendar:spend"].some(perms.can);
       spends.value = canSpends ? await getSpends(period.value) : [];
-      if (perms.can("kpi:read")) {
-        const sp = await getSpendable().catch(() => null);
-        spendable.value = sp && sp.flex_budget !== null ? sp : null;
-      }
+      const sp = await spendableReq;
+      spendable.value = sp && sp.flex_budget !== null ? sp : null;
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
     } finally {
