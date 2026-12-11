@@ -124,23 +124,26 @@ test("메인: 쓸 수 있는 돈과 하루 한도가 보인다", async ({ app, s
 });
 
 
-test("예산: 줄마다 쓴 돈과 남은 한도가 보이고, 한도를 고치면 남은 한도가 따라 바뀐다", async ({ app, screen }) => {
+test("예산: 줄마다 지출과 잔여 한도가 보이고, 한도를 고치면 잔여 한도가 따라 바뀐다", async ({ app, screen }) => {
   await app.open("/budgets");
-  await expect(screen.getByTestId("left-재량")).toContainText("남은");
-  await expect(screen.getByTestId("left-교통")).toContainText("남은 40,000원");
+  await expect(screen.getByTestId("left-재량")).toContainText("잔여");
+  await expect(screen.getByTestId("left-교통")).toContainText("잔여 40,000원");
   await screen.getByTestId("row-교통").tap();
   await screen.getByLabel("교통 월 예산(원)").fill("90000");
-  await expect(screen.getByTestId("left-교통")).toContainText("남은 90,000원");
+  await expect(screen.getByTestId("left-교통")).toContainText("잔여 90,000원");
   await screen.getByRole("button", "한도 없음").nth(0).tap();
-  await expect(screen.getByTestId("left-교통")).toContainText("남은 —");
+  await expect(screen.getByTestId("left-교통")).toContainText("잔여 —");
 });
 
 test("예산: 한도 입력 칸은 평소 숨어 있고 줄을 누르면 열린다(한도는 글자로 보인다)", async ({ app, screen }) => {
   await app.open("/budgets");
   await expect(screen.getByLabel("교통 월 예산(원)")).toBeHidden();
   await expect(screen.getByTestId("row-교통")).toContainText("한도 40,000원");
+  await expect(screen.getByTestId("row-교통")).not.toContainText("월평균");
   await screen.getByTestId("row-교통").tap();
   await expect(screen.getByLabel("교통 월 예산(원)")).toBeVisible();
+  await expect(screen.getByTestId("edit-교통")).toContainText("월평균");
+  await expect(screen.getByTestId("edit-교통")).toContainText("추천");
   await screen.getByTestId("row-교통").tap();
   await expect(screen.getByLabel("교통 월 예산(원)")).toBeHidden();
 });
