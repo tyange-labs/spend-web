@@ -144,3 +144,5 @@
 - e2e 기대값에 오늘 날짜에 따라 달라지는 mock 지출(하루 0~3건)을 고정하지 않는다 — 관계(잔액 = 센 금액 − 오늘 지출)로 확인한다. 12/11 main CI가 이 때문에 실패해 배포가 멈췄다.
 
 - 배포 뒤에도 열려 있던 탭은 옛 화면 조각을 못 받아 버튼이 조용히 먹통이 된다 → 라우터 `onError`/`vite:preloadError`에서 그 주소로 새로 불러온다(`lib/chunkError.ts`, 15초 안 중복 방지). 한가할 때 다른 화면 조각을 미리 받아 두고(`prefetchRoutes`), 계획은 10초 기억(저장 시 비움), 메인은 계획과 쓸 수 있는 돈을 같이 요청한다.
+
+- 버튼 커서: Tailwind 4는 버튼 커서를 화살표로 둔다 → `index.css`의 `@layer base`가 누를 수 있는 것(`button`·`[role=button]`·`summary`)에 pointer, 비활성에 not-allowed를 준다.
