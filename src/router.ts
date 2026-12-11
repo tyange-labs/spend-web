@@ -9,6 +9,7 @@ declare module "vue-router" {
   }
 }
 import { useAuth } from "@/stores/auth";
+import { isChunkLoadError, shouldReloadForChunk } from "@/lib/chunkError";
 import { landingRoute } from "@/lib/access";
 import { usePermissions } from "@/stores/permissions";
 
@@ -33,6 +34,25 @@ export const router = createRouter({
     { path: "/login", name: "login", component: () => import("@/pages/LoginPage.vue"), meta: { public: true } },
   ],
 });
+
+// 배포 뒤 옛 탭에서 화면 조각을 못 받으면(이동이 조용히 멈춘다) 그 주소로 새로 불러온다.
+const RELOAD_KEY = "chunk-reload-at";
+function reloadFor(url: string) {
+  let last: number | null = null;
+  try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || null; } catch { /* 저장소가 막혀도 한 번은 시도한다 */ }
+  if (!shouldReloadForChunk(Date.now(), last)) return;
+  try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch { /* 무시 */ }
+  window.location.assign(url);
+}
+router.onError((error, to) => { if (isChunkLoadError(error)) reloadFor(to.fullPath); });
+if (typeof window !== "undefined") window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadFor(window.location.pathname + window.location.search); });
+
+/** 한가할 때 다른 화면 조각을 미리 받아 둔다 — 첫 이동이 빨라지고, 그 뒤 배포가 일어나도 이미 받은 조각은 계속 쓴다. */
+export function prefetchRoutes() {
+  const run = () => { for (const r of router.getRoutes()) { const c = r.components?.default; if (typeof c === "function") void (c as () => Promise<unknown>)().catch(() => {}); } };
+  const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+  if (idle) idle(run); else setTimeout(run, 1500);
+}
 
 router.beforeEach(async (to) => {
   const auth = useAuth();

@@ -7,7 +7,7 @@ import type { AuditEntry } from "@/api/types";
 import AuditList from "@/components/dashboard/AuditList.vue";
 import AppHeader from "@/components/AppHeader.vue";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePermissions } from "@/stores/permissions";
 import CrossfadeSwap from "@/ux/vue/CrossfadeSwap.vue";
 import SkeletonRows from "@/ux/vue/SkeletonRows.vue";
@@ -45,7 +45,6 @@ onMounted(async () => {
       <Card v-if="perms.can('history:read')" class="pt-4">
         <CardHeader>
           <CardTitle class="text-sm">변경 기록</CardTitle>
-          <CardDescription>누가 언제 무엇을 바꿨는지 최근 100건까지 보여요. 금액 같은 값은 기록에 남기지 않아요.</CardDescription>
         </CardHeader>
         <CardContent>
           <CrossfadeSwap :loading="loading">

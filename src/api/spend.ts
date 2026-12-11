@@ -15,12 +15,20 @@ export const getLimits = (): Promise<Limit[]> =>
 let mockSaved: Plan | null = null;
 
 /** 서버에 저장된 돈 계획. 아직 없으면 null(화면은 일정 영역만 숨긴다). */
-export const getPlan = (): Promise<Plan | null> =>
-  USE_MOCK ? delay(mockSaved ?? mockPlan(new Date())) : data<{ plan: Plan | null }>("/spend/plan").then((d) => d.plan);
+// 화면을 옮길 때마다 같은 계획을 또 받지 않게 잠깐(10초) 기억한다. 저장하면 바로 비운다.
+let planCache: { at: number; p: Promise<Plan | null> } | null = null;
+export const getPlan = (): Promise<Plan | null> => {
+  if (USE_MOCK) return delay(mockSaved ?? mockPlan(new Date()));
+  if (planCache && Date.now() - planCache.at < 10_000) return planCache.p;
+  const p = data<{ plan: Plan | null }>("/spend/plan").then((d) => d.plan);
+  planCache = { at: Date.now(), p };
+  p.catch(() => { if (planCache?.p === p) planCache = null; });
+  return p;
+};
 
 /** 돈 계획을 통째로 저장한다. 서버가 검증하고, 틀리면 `ApiError`(메시지 포함). */
 export const putPlan = (plan: Plan): Promise<Plan | null> =>
-  USE_MOCK ? delay((mockSaved = plan)) : data<{ plan: Plan | null }>("/spend/plan", { method: "PUT", body: plan }).then((d) => d.plan);
+  USE_MOCK ? delay((mockSaved = plan)) : data<{ plan: Plan | null }>("/spend/plan", { method: "PUT", body: plan }).then((d) => { planCache = null; return d.plan; });
 
 /** 최근 변경 기록(최신순). 서버가 아직 이 API를 모르면 호출하는 쪽에서 빈 목록으로 처리한다. */
 export const getAudit = (limit = 20): Promise<AuditEntry[]> =>

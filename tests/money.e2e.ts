@@ -151,3 +151,11 @@ test("예산: 한도 입력 칸은 평소 숨어 있고 줄을 누르면 열린�
   await screen.getByTestId("row-교통").tap();
   await expect(screen.getByLabel("교통 월 예산(원)")).toBeHidden();
 });
+
+test("헤더: 체크리스트에서 설정·분석 아이콘을 누르면 그 화면으로 이동한다", async ({ app, screen }) => {
+  await app.open("/checklist");
+  await screen.getByRole("button", "설정").tap();
+  await expect(screen.getByText("변경 기록")).toBeVisible();
+  await screen.getByRole("button", "분석").tap();
+  await expect(screen.getByText("평가 보고서")).toBeVisible();
+});
