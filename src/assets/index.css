@@ -7,6 +7,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* 누를 수 있는 것은 손가락, 비활성은 금지 표시. Tailwind 4의 리셋은 버튼 커서를 화살표로 둔다(design-system base.css와 같은 규칙). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* shadcn 테마(zinc). 나중에 색을 바꿀 때는 이 변수만 고친다. */
 :root {
   --radius: 0.625rem;
